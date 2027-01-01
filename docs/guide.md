@@ -18,6 +18,7 @@ Everything you need to get from the box to the trail.
 
 1. **Install the app**: download `GLYPH-x.y.z.apk` from
    [Releases](https://github.com/Mqr1oo/GLYPH/releases/latest) and open it on your Android phone.
+   Launch online and reopen after the 1.3.2 update downloads. Check for firmware 02.01.27.
 2. **Install the firmware**: the app opens on the *Install firmware* screen. Plug GLYPH into the
    phone with a USB-C data cable and tap
    **Install**. GLYPH restarts after about a minute.
@@ -25,7 +26,7 @@ Everything you need to get from the box to the trail.
    **6-digit code**: type the one shown on GLYPH's screen. A new GLYPH then asks, in the app, for a
    name, language, radio band and time zone.
 4. **Take the tour**: a short guide points at every part of the app. You can replay it from
-   **Control › App › Show me around again**.
+   **Settings › App › Show me around again**.
 
 ## The device
 
@@ -77,19 +78,17 @@ Before you go:
 - **Save for this route** (next to Send to GLYPH) keeps a 2 km band along your route.
 
 Without signal you still see every saved place in detail, and a world map with towns, forests and
-borders everywhere else. Saved areas can be deleted in **Control › App**.
+borders everywhere else. Saved areas can be deleted in **Settings › App**.
 
 ## Recording a track
 
-Press **A + B** on GLYPH, or use **Control › On the device** in the app. GLYPH records your track to the memory card as
+Press **A + B** on GLYPH, or use **Settings › On GLYPH** in the app. GLYPH records your track to the memory card as
 **KML**, and the app draws it live while it is connected. Tracks are in the **Files** tab, where you
 can export them. KML files open in Google Earth and most map apps.
 
 ## SOS
 
-Press **B + C** on GLYPH, or **Control › On the device › Broadcast SOS** in the app. GLYPH broadcasts your position to every
-unit in range, over and over, until it is cancelled. Messages from an SOS travel further through the
-mesh (4 relays).
+Hold **B + C** on GLYPH or tap **SOS** and then **Broadcast SOS** in the app. Check the recipients and confirm on the device that transmission has started. A current GPS fix is needed to include coordinates. Without one, GLYPH reports that it has no GPS fix.
 
 **To stop it**, press any button on GLYPH, or stop it from the app.
 
@@ -107,14 +106,14 @@ mesh (4 relays).
 
 <sub>* Estimates with a 3400 mAh 18650 cell.</sub>
 
-Change the mode in **Control › Power mode** or on the device. In Eco and Stealth, Bluetooth is off:
+Change the mode in **Settings › Team and power** or on the device. In Eco and Stealth, Bluetooth is off:
 switch back to Normal to use the app.
 
 ## Updates
 
 - **The app** updates itself: a new version downloads in the background and starts the next time
   you open the app.
-- **GLYPH** updates over Wi-Fi: **Control › Firmware › Update over Wi-Fi**. It checks every update
+- **GLYPH** updates over Wi-Fi: **Settings › Firmware › Update over Wi-Fi**. It checks every update
   before switching to it, and keeps the old firmware if something goes wrong.
 
 ## Troubleshooting
@@ -122,7 +121,7 @@ switch back to Normal to use the app.
 | Problem | Try this |
 |---|---|
 | The app does not find GLYPH | Bluetooth on, the *Nearby devices* permission allowed, and GLYPH in **Normal** mode. Tap the logo again |
-| Pairing fails | **Control › Security › Forget paired phones** on the app side, remove GLYPH from Android's Bluetooth settings, and pair again |
+| Pairing fails | **Settings › Security › Forget paired phones** on the app side, remove GLYPH from Android's Bluetooth settings, and pair again |
 | *GLYPH is not plugged in* when installing | Use a cable that carries data: many USB-C cables only charge |
 | Status shows **NO** and a module name | That module does not answer: check its Qwiic plug, then run the [diagnostic](../diagnostic/README.md) |
 | GLYPH cannot update over Wi-Fi | The app tells you if its firmware is too old: install once over USB-C |

@@ -71,7 +71,7 @@ SOS is a radio message and does not call emergency services.
 The first flash is done over USB, from the
 [flasher page](https://mqr1oo.github.io/GLYPH_/flasher/) in desktop
 Chrome or Edge. After that, the device updates itself over Wi-Fi from the
-app's **Control › Firmware** card.
+app's **Settings › Firmware** card.
 
 > A device flashed with a build that has only one application partition
 > cannot update itself. The app detects this and says so. Flash it once over
@@ -113,7 +113,7 @@ compiled there.
    image published under an unchanged version.
 4. Commit and push to `main`. Cloudflare rebuilds the site
    (`tools/build-site.js`, `wrangler.jsonc`), and phones see the new
-   version in the app's **Control › Firmware** card.
+   version in the app's **Settings › Firmware** card.
 
 ## Project layout
 

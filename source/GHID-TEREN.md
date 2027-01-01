@@ -1,4 +1,8 @@
-# GLYPH în teren · 01.01.27.5
+# GLYPH în teren · 02.01.27
+
+## Instalare
+
+Instalează [GLYPH 1.3.2](https://github.com/Mqr1oo/GLYPH/releases/tag/v1.3.2) și pornește aplicația cu internet. După descărcarea actualizării, redeschide-o. Verifică versiunea 02.01.27 înainte să instalezi firmware-ul prin USB. Dacă apare vechiul ecran de activare, poți folosi direct [instalatorul USB](https://mqr1oo.github.io/GLYPH_/flasher/) de pe calculator.
 
 ## Înainte de plecare
 

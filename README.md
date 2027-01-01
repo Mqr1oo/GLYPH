@@ -63,8 +63,7 @@ Every track you walk is recorded to the memory card as KML.
 <td width="33%" valign="top">
 
 ### 👥 See your team
-Team radar shows how far away each teammate is, on the device and on the phone map. **SOS** sends your position
-to every unit in range and keeps sending until it is cancelled.
+Team radar shows how far away each teammate is, on the device and on the phone map. **SOS** sends a radio alert with your coordinates when a fresh fix is available. Check the audience shown in the app.
 
 </td>
 </tr>
@@ -143,7 +142,7 @@ notification. It has no account, no ads and no tracking. See the [privacy policy
 | Press together | What it does |
 |---|---|
 | **A + B** | Start or stop recording your track |
-| **B + C** | **SOS**: broadcast your position to every unit in range, until cancelled |
+| **B + C** | Hold to send a radio SOS. Check the device for confirmation |
 | **A + C** | Deep sleep. GLYPH wakes when it is moved or a button is pressed |
 
 ---

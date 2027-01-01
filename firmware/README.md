@@ -14,14 +14,14 @@ no computer and no internet needed.
 
 1. Plug GLYPH into your Android phone with a USB-C cable that carries data (some only charge).
 2. Open the app. The first screen installs the firmware; later it is under
-   **Control › App › Install firmware over USB-C**.
+   **Settings › App › Install firmware over USB-C**.
 3. Tap **Install** and allow USB access if Android asks. GLYPH restarts after about a minute.
 
 GLYPH keeps its settings and Bluetooth pairing. Tick *Erase everything* for a factory reset.
 
 ## Updates over Wi-Fi
 
-Once installed, GLYPH updates itself. In the app, open **Control › Firmware › Update over Wi-Fi**.
+Once installed, GLYPH updates itself. In the app, open **Settings › Firmware › Update over Wi-Fi**.
 GLYPH downloads the new version, checks it against its published SHA-256, and only then switches
 to it. If the update is interrupted, it keeps the firmware it already had.
 
