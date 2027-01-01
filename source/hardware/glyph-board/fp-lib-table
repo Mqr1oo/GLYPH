@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "GLYPH")(type "KiCad")(uri "${KIPRJMOD}/glyph.pretty")(options "")(descr "GLYPH board footprints: the AS3935 coil"))
+)

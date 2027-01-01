@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GLYPH Tactical Installer | One-Click Flash</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="flasher.css">
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 md:p-6">
+
+
+    <div class="max-w-5xl w-full glass-card rounded-[3rem] p-8 md:p-10 relative overflow-hidden">
+        <div class="absolute -top-24 -left-24 w-48 h-48 bg-blue-600/10 blur-[100px] rounded-full"></div>
+        <div class="absolute -bottom-24 -right-24 w-64 h-64 bg-cyan-600/10 blur-[100px] rounded-full"></div>
+        
+        <header class="mb-10 text-center relative z-10">
+            <div class="flex justify-center mb-6">
+                <div class="w-24 h-24 logo-glow flex items-center justify-center text-slate-500">
+            
+                  <img src="../dashboard/logo.svg" width="96" height="96" alt="GLYPH">
+
+</div>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-black tracking-tighter mb-1 uppercase italic">GLYPH <span class="text-blue-500 font-light not-italic">Installer</span></h1>
+            <p class="text-slate-400 font-medium uppercase tracking-widest text-[9px]">Tactical Operating System v9.50</p>
+        </header>
+
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10 relative z-10">
+
+            <div class="flex flex-col">
+                <div class="bg-slate-950/50 rounded-3xl p-6 mb-8 border border-slate-800 text-left flex-1">
+                    <h2 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                        <div class="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse"></div>
+                        Connection Guide:
+                    </h2>
+                    <ul class="space-y-3 text-sm text-slate-300">
+                        <li class="flex gap-2"><span class="text-blue-500 font-bold">1.</span> Connect your device via USB.</li>
+                        <li class="flex gap-2"><span class="text-blue-500 font-bold">2.</span> Click "FLASH OS" below to install the firmware.</li>
+                        <li class="flex gap-2"><span class="text-blue-500 font-bold">3.</span> Close the flasher prompt, then connect to the Serial Monitor to interact.</li>
+                    </ul>
+                </div>
+
+                <!-- Ce anume scrie butonul asta. Fara randurile astea, cineva
+                     care tocmai a compilat crede ca instaleaza compilarea lui,
+                     cand de fapt se scrie fisierul de pe site - poate vechi de
+                     luni de zile. Se citeste din firmware.json, deci nu poate
+                     ramane in urma fata de ce e publicat. -->
+                <div id="build-box" class="bg-slate-950/50 rounded-3xl p-5 mb-6 border border-slate-800 text-left">
+                    <div class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-3">This page will write</div>
+                    <div id="build-info" class="text-sm text-slate-400">reading firmware.json…</div>
+                </div>
+
+                <div class="flex flex-col items-center gap-4">
+                    <esp-web-install-button manifest="manifest.json">
+                        <button slot="activate" class="bg-blue-600 hover:bg-blue-500 text-white font-black py-4 px-10 w-full rounded-2xl transition-all transform hover:scale-[1.02] active:scale-[0.98] shadow-xl shadow-blue-600/20 flex items-center justify-center gap-3 text-lg uppercase tracking-tight">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                            Flash OS
+                        </button>
+                    </esp-web-install-button>
+                </div>
+            </div>
+
+            <div class="flex flex-col bg-slate-950/80 rounded-3xl border border-slate-800 overflow-hidden shadow-inner">
+                
+   
+                <div class="flex justify-between items-center bg-slate-900/80 px-4 py-3 border-b border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M4 18h16a2 2 0 002-2V6a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                        <span class="text-xs font-bold text-slate-300 uppercase tracking-widest">Serial Monitor</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] text-slate-500 font-mono bg-slate-950 px-2 py-1 rounded">115200</span>
+                        <button id="btn-clear" class="text-[10px] text-slate-400 hover:text-white uppercase font-bold tracking-wider px-2 transition-colors">Clear</button>
+                    </div>
+                </div>
+
+          
+                <pre id="terminal" class="flex-1 h-64 w-full p-4 text-[13px] font-mono text-cyan-400 overflow-y-auto whitespace-pre-wrap break-words m-0 focus:outline-none select-text">Waiting for connection...</pre>
+
+
+                <div class="p-3 bg-slate-900/50 border-t border-slate-800">
+                    <div class="flex gap-2">
+                        <input type="text" id="serial-input" disabled placeholder="Type command..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-cyan-500 transition-colors disabled:opacity-50">
+                        <button id="btn-send" disabled class="bg-cyan-600 hover:bg-cyan-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-bold py-2 px-4 rounded-lg transition-colors text-sm uppercase tracking-wide">
+                            Send
+                        </button>
+                    </div>
+                    
+                    <button id="btn-connect" class="w-full mt-3 bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold py-2.5 px-4 rounded-lg transition-colors text-xs uppercase tracking-widest flex justify-center items-center gap-2">
+                        <div id="status-indicator" class="w-2 h-2 rounded-full bg-slate-500"></div>
+                        <span id="btn-connect-text">Connect Serial</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <footer class="mt-10 pt-6 border-t border-slate-800/50 text-[9px] text-slate-600 font-bold text-center uppercase tracking-widest relative z-10">
+            GLYPH.SYSTEMS © 2026
+        </footer>
+    </div>
+
+    
+    <script src="flasher.js"></script>
+</body>
+</html>

@@ -1,5 +1,12 @@
 # What's new in GLYPH
 
+## Firmware 02.01.27 and Android 1.3.2 update
+
+- [Open source](source/) and installation without activation.
+- Choose a private channel in a Meshtastic channel set.
+- Track radio responses separately for each message.
+- Advertise only fresh GPS fixes to Meshtastic.
+
 Downloads are in [Releases](https://github.com/Mqr1oo/GLYPH/releases). The app updates
 itself once it is installed, and GLYPH updates itself over Wi-Fi from **Control › Firmware**.
 

@@ -1,0 +1,9 @@
+build/
+svg/
+*.rpt
+*-backups/
+fp-info-cache
+*.kicad_prl
+__pycache__/
+logs/
+*.lck

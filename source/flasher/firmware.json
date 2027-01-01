@@ -1,0 +1,16 @@
+{
+  "_comment": [
+    "Written by flasher/publish.py - do not edit by hand.",
+    "version     OS_VERSION of the build (DD.MM.YY[.N]), what the device reports",
+    "size        bytes of firmware.bin, the merged image written over USB",
+    "app_size    bytes of firmware.app.bin, what the device downloads itself",
+    "app_sha256  checked by the device before it switches to a downloaded image",
+    "built       publication date, YYYY-MM-DD"
+  ],
+  "version": "02.01.27",
+  "size": 4194304,
+  "app_size": 1782096,
+  "app_sha256": "5922fed06bb5528ec8fe0bdedbafab0d6c47d47cae38d7b5e10475851bb6c54d",
+  "built": "2027-01-02",
+  "notes": "No activation. Meshtastic message status by packet, fresh GPS only, GNSS altitude and accuracy."
+}

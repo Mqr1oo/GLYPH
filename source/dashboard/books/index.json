@@ -1,0 +1,53 @@
+{
+  "note": "Public-domain texts, cleaned for the GLYPH reader: one paragraph per line, Latin-1 characters only. Built by tools/make_books.py.",
+  "books": [
+    {
+      "file": "Treasure_Island.txt",
+      "title": "Treasure Island",
+      "author": "Robert Louis Stevenson",
+      "bytes": 360637
+    },
+    {
+      "file": "Robinson_Crusoe.txt",
+      "title": "Robinson Crusoe",
+      "author": "Daniel Defoe",
+      "bytes": 620795
+    },
+    {
+      "file": "Around_the_World_in_Eighty_Days.txt",
+      "title": "Around the World in Eighty Days",
+      "author": "Jules Verne",
+      "bytes": 367441
+    },
+    {
+      "file": "A_Journey_to_the_Centre_of_the_Earth.txt",
+      "title": "A Journey to the Centre of the Earth",
+      "author": "Jules Verne",
+      "bytes": 483406
+    },
+    {
+      "file": "The_Call_of_the_Wild.txt",
+      "title": "The Call of the Wild",
+      "author": "Jack London",
+      "bytes": 175296
+    },
+    {
+      "file": "King_Solomon_s_Mines.txt",
+      "title": "King Solomon's Mines",
+      "author": "H. Rider Haggard",
+      "bytes": 442177
+    },
+    {
+      "file": "The_Lost_World.txt",
+      "title": "The Lost World",
+      "author": "Arthur Conan Doyle",
+      "bytes": 418473
+    },
+    {
+      "file": "The_Adventures_of_Tom_Sawyer.txt",
+      "title": "The Adventures of Tom Sawyer",
+      "author": "Mark Twain",
+      "bytes": 390614
+    }
+  ]
+}

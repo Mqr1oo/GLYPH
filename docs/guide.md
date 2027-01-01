@@ -19,7 +19,7 @@ Everything you need to get from the box to the trail.
 1. **Install the app**: download `GLYPH-x.y.z.apk` from
    [Releases](https://github.com/Mqr1oo/GLYPH/releases/latest) and open it on your Android phone.
 2. **Install the firmware**: the app opens on the *Install firmware* screen. Plug GLYPH into the
-   phone with a USB-C data cable, enter the **access code** that came with your GLYPH and tap
+   phone with a USB-C data cable and tap
    **Install**. GLYPH restarts after about a minute.
 3. **Set it up**: unplug GLYPH and tap the GLYPH logo at the top of the app. Android asks for a
    **6-digit code**: type the one shown on GLYPH's screen. A new GLYPH then asks, in the app, for a
@@ -34,7 +34,7 @@ GLYPH has three buttons, **A**, **B** and **C**. The menus:
 | Menu | What it shows |
 |---|---|
 | **Tactical map** | Your live track, distance and heading, and the route sent from the app. **FIT** shows the whole route, **ZOOM** about 20 m around you |
-| **Messenger** | The conversation, in Public or Secure mode |
+| **Messenger** | The conversation, in the selected channel |
 | **Sensors** | Time, date, position, altitude, satellites, temperature, humidity |
 | **Team radar** | Up to 5 teammates and how far away they are |
 | **Books** | Novels sent from the app. **C** turns the page, **A** goes back, **B** returns to the list |
@@ -50,18 +50,18 @@ GLYPH has three buttons, **A**, **B** and **C**. The menus:
 
 ## Messages
 
-- **Public**: every GLYPH in range can read it.
-- **Secure**: encrypted with AES-256. Only units with the same **team name** can read it, and only
-  they appear on each other's radar. Set the team name in **Control › Team channel**; it is the key,
-  so share it in person.
-- Messages hop through up to 3 other units on their way. Under each message you send, the app says
-  whether it went out on air.
-- Range is 10 km and more with a clear line of sight; less in forests, valleys and between buildings.
-  Higher is better: a ridge or a window helps more than anything.
+Use the same region, LongFast and frequency slot. Start with a short public test.
+
+- **Public** reaches the open channel. Other nodes may forward it.
+- **Private** sends to one node. Verify its full ID and exchange NodeInfo first.
+- **Group** shares one named Meshtastic channel. Keep the link and QR secret.
+- **Team** is for GLYPH devices with the same team settings.
+
+A radio ACK does not prove that a person read the message. SOS can reach public radio even when a private conversation is open. Check the recipients before sending. Radio SOS does not contact emergency services.
 
 ## Routes and maps
 
-**Plan a route** in the **Routes** tab: tap the pencil, choose **Auto route**, type where you start
+**Plan a route** in the **Map** tab: tap the pencil, choose **Auto route**, type where you start
 and where you are going, and pick on foot, by bike or by car. Or choose **Draw** and tap the map.
 
 **Send it to GLYPH**:
@@ -124,7 +124,6 @@ switch back to Normal to use the app.
 | The app does not find GLYPH | Bluetooth on, the *Nearby devices* permission allowed, and GLYPH in **Normal** mode. Tap the logo again |
 | Pairing fails | **Control › Security › Forget paired phones** on the app side, remove GLYPH from Android's Bluetooth settings, and pair again |
 | *GLYPH is not plugged in* when installing | Use a cable that carries data: many USB-C cables only charge |
-| The access code is refused | Check it letter by letter. It came with your GLYPH; ask the seller if you lost it |
 | Status shows **NO** and a module name | That module does not answer: check its Qwiic plug, then run the [diagnostic](../diagnostic/README.md) |
 | GLYPH cannot update over Wi-Fi | The app tells you if its firmware is too old: install once over USB-C |
 | No detailed map without signal | Only saved or already viewed places are offline. Save the area or the route before you go |

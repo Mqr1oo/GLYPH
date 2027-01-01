@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GLYPH">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Everything the app needs is served from here, nothing from a CDN, so it
+     opens and works the same with no internet at all. -->
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<title>GLYPH</title>
+<link rel="stylesheet" href="glyph.css">
+<!-- Set before the first paint: in the app the native view handles the
+     status and gesture bars (glyph.css, --safe-top). -->
+<script>if (window.GlyphNative && window.GlyphNative.isApp) document.documentElement.classList.add('in-app');</script>
+</head>
+<body>
+
+<!-- ====================== ANTET ====================== -->
+<header>
+  <div class="brand">
+    <!-- The logo is the connect control. Its ring turns green when linked, so
+         the state reads without a word of text. -->
+    <button class="logo-btn" id="btn-connect" aria-label="Connect or disconnect">
+      <img src="logo.svg" alt="GLYPH">
+      <span class="logo-ring"></span>
+      <svg class="logo-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.6" stroke-linecap="round">
+        <path d="M12 3v9"/><path d="M7.5 6.5a7 7 0 1 0 9 0"/>
+      </svg>
+    </button>
+    <div>
+      <div class="brand-name">GLYPH</div>
+      <div class="link-state"><span id="link-text">Disconnected</span>
+        <span class="sec-badge" id="sec-badge">PUBLIC</span>
+        <button class="rec-chip hidden" id="rec-chip" onclick="switchTab('tab-map')"
+                aria-label="Recording - open the map"><span class="rec-dot"></span><span id="rec-chip-text">REC</span></button>
+      </div>
+    </div>
+  </div>
+  <button class="sos-access" onclick="openRescue()" aria-label="Emergency options">SOS</button>
+  <button class="icon-btn header-help hidden" id="btn-help" onclick="openGuide()" aria-label="How this works">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="12" cy="12" r="9"/><path d="M9.2 9.2a2.8 2.8 0 1 1 3.6 2.7c-.6.2-.8.7-.8 1.3v.3"/><path d="M12 17h.01"/>
+    </svg>
+  </button>
+  <button class="batt-pill" id="batt-pill" onclick="batteryDetails()" aria-label="Battery details">
+    <span class="batt-pill-fill" id="batt-pill-fill"></span>
+    <svg class="batt-pill-bolt hidden" id="batt-pill-bolt" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/>
+    </svg>
+    <span class="batt-pill-num" id="batt-pill-num">--</span>
+  </button>
+</header>
+
+<div class="content">
+
+  <!-- ---------------- STATUS ---------------- -->
+  <div id="tab-status" class="tab-pane active">
+
+    <div class="field-hero">
+      <div class="field-line"><span id="field-state">GLYPH · OFFLINE</span><button onclick="document.getElementById('btn-connect').click()" id="field-connect">Connect</button></div>
+      <div class="fix-row">
+        <div><h1 id="field-fix">Find your position</h1>
+      <div id="field-course" class="hidden"></div>
+      <div id="field-age">Connect GLYPH for GPS readings</div>
+        </div>
+        <button id="course-dial" aria-label="GPS course and accuracy" onclick="showNavigation()">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="44" stroke="currentColor" fill="none" stroke-width="5" stroke-dasharray="1.2 4.56"/>
+            <text x="50" y="23">N</text><text x="81" y="54">E</text><text x="50" y="85">S</text><text x="19" y="54">W</text>
+            <circle cx="50" cy="50" r="5" fill="currentColor"/>
+            <path id="course-needle" class="hidden" fill="currentColor" d="M50 28 62 68 50 61 38 68Z"/>
+          </svg>
+        </button>
+      </div>
+      <div class="field-line shortcuts">
+        <button id="btn-copy-pos" onclick="copyPosition()" disabled>Copy GPS</button>
+        <button onclick="markBase()" id="mark-base" disabled>Set base</button>
+        <button onclick="switchTab('tab-map')">Open map ↗</button>
+      </div>
+      <span hidden id="val-gps"></span>
+    </div>
+    <button class="hidden sky-row" id="sky-row" onclick="showNavigation()">
+      <span id="alt-read"><svg viewBox="0 0 24 24"><path d="m2 19 9-15 5 9 2-3 5 9ZM8 10l3 2 3-2"/></svg><span id="sky-alt"></span></span>
+      <span><svg viewBox="0 0 24 24"><path d="M2 17h20M6 21h12M6 17a6 6 0 0 1 12 0M12 2v6m-3-3 3 3 3-3M2 10l2 2m18-2-2 2"/></svg><span id="sky-sun"></span></span>
+      <svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg>
+    </button>
+    <div class="card hidden" id="base-panel">
+      <button onclick="clearBase()" class="link-btn">Clear</button>
+      <b id="base-vector"></b><small id="base-note"></small>
+    </div>
+    <section class="group needs-link hidden" id="card-safety">
+      <div class="group-head"><span>Safety timer · Auto SOS</span></div>
+      <div class="card field-card">
+        <div id="safe-off">
+          <div class="field-line"><button onclick="armTimer(30)">30 min</button><button onclick="armTimer(60)">1 hour</button><button onclick="armTimer(180)">3 hours</button></div>
+        </div>
+        <div id="safe-on" class="hidden"><b id="safe-big"></b><small id="safe-sub"></small>
+          <div class="field-line"><button id="btn-safe-more" onclick="moreSafety()">+30 min</button><button id="btn-safe-ok" onclick="stopSafety()">I am back</button></div>
+        </div>
+      </div>
+    </section>
+    <div class="tiles">
+      <div class="tile t-time">
+        <div class="tile-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          Time
+        </div>
+        <div class="tile-value" id="val-time">--:--</div>
+        <div class="tile-sub">from GPS</div>
+      </div>
+      <div class="tile t-sats">
+        <div class="tile-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7 9 3 5 7l4 4M17 11l4 4-4 4-4-4M8 12l4 4M16 8l3-3M9 21a6 6 0 0 0-6-6"/></svg>
+          Satellites
+        </div>
+        <div class="tile-value" id="val-sats">0</div>
+        <div class="tile-sub" id="val-fix">offline</div>
+      </div>
+      <div class="tile t-temp">
+        <div class="tile-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg>
+          Temperature
+        </div>
+        <div class="tile-value" id="val-temp">--&deg;C</div>
+        <div class="tile-sub" id="val-trange"></div>
+      </div>
+      <div class="tile t-hum">
+        <div class="tile-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/></svg>
+          Humidity
+        </div>
+        <div class="tile-value" id="val-hum">--%</div>
+        <div class="tile-sub" id="dew">relative</div>
+      </div>
+    </div>
+
+    <!-- People on Meshtastic (glyph-people.js), firmware 01.01.27 and later. -->
+    <section class="group needs-link hidden" id="card-people">
+      <div class="group-head"><span>People nearby</span><span id="people-count"></span></div>
+      <div class="card action-list">
+        <svg class="radar" viewBox="0 0 200 200" role="img" aria-label="Radar of the people heard on Meshtastic, north up">
+          <circle cx="100" cy="100" r="90"/><circle cx="100" cy="100" r="67"/><circle cx="100" cy="100" r="45"/>
+          <path d="M100 10v180M10 100h180"/>
+          <g class="sweep"><path d="M100 100 100 10A90 90 0 0 1 163.6 36.4z"/></g>
+          <text class="north" x="100" y="5">N</text>
+          <circle class="me" cx="100" cy="100" r="5"/>
+          <g id="people-dots"></g>
+        </svg>
+        <div id="people-list"></div>
+      </div>
+      <div class="group-foot">Everyone GLYPH hears on Meshtastic. Tap a name to write in private. A hollow dot has not shared a place.</div>
+    </section>
+
+    <section class="group">
+      <div class="group-head"><span>Device</span></div>
+      <div class="card rows">
+        <div class="row">
+          <span class="row-label"><i class="sq red"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg></i>Recording</span>
+          <span class="pill" id="val-rec"><span class="dot"></span>Stopped</span>
+        </div>
+        <div class="row">
+          <span class="row-label"><i class="sq green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg></i>Hardware</span>
+          <span class="row-value muted" id="val-health">--</span>
+        </div>
+        <div class="row">
+          <span class="row-label"><i class="sq gray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg></i>Firmware</span>
+          <span class="row-value muted" id="val-fw">--</span>
+        </div>
+        <div class="row">
+          <span class="row-label"><i class="sq blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z"/><path d="M10 7v3M13 7v3M16 9v1"/></svg></i>Memory card</span>
+          <span class="row-value muted" id="val-sd">--</span>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ---------------- MESAJE ---------------- -->
+  <div id="tab-comms" class="tab-pane flush">
+    <div class="comms-top">
+      <h1 class="page-title">Messages</h1>
+      <button class="icon-btn round" onclick="toggleSearch()" aria-label="Search messages">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+        </svg>
+      </button>
+    </div>
+    <div class="comms-mode">
+      <div class="seg">
+        <button class="active" id="sec-pub" onclick="setSecureMode('OFF')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          Public</button>
+        <button id="sec-sec" onclick="setSecureMode('ON')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Team</button>
+        <button id="sec-grp" class="hidden" onclick="pickGroup()"><span id="sec-grp-name">Group</span></button>
+        <button id="sec-dm" onclick="openPeople()">Private</button>
+      </div>
+    </div>
+
+    <div id="mesh-line"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8 7a7 7 0 0 0 0 10m8-10a7 7 0 0 1 0 10M5 4a11 11 0 0 0 0 16M19 4a11 11 0 0 1 0 16"/></svg><span id="mesh-band">Meshtastic</span><button onclick="openPeople()" id="mesh-peers">People</button></div>
+    <button class="route-label hidden" id="group-bar" onclick="openGroup()">Group · Show QR or manage</button>
+    <button class="route-label hidden" id="dm-bar" onclick="openPeople()"></button>
+    <button class="route-label hidden" id="incoming-dm" onclick="openInbox()">New private message</button>
+    <div class="search-wrap" id="search-wrap">
+      <input type="search" id="chat-search" class="input-box" placeholder="Search"
+             oninput="filterChat()">
+    </div>
+
+    <div class="messages" id="chat-box">
+      <div class="chat-empty" id="chat-empty">
+        <span class="chat-empty-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+        </span>
+        <b>No messages yet</b>
+      </div>
+      <div class="chat-empty hidden" id="chat-nohit">Nothing matches that.</div>
+    </div>
+
+    <!-- Pe frig, cu manusi, tastatura telefonului nu e o optiune. -->
+    <div class="quick-bar" id="quick-bar"></div>
+
+    <div class="input-row">
+      <input type="text" id="msg-input" class="input-box" maxlength="180" placeholder="Message to everyone on Meshtastic&hellip;">
+      <button class="btn-send" id="btn-send-msg" onclick="sendTextInput()" aria-label="Send">
+        <svg viewBox="0 0 24 24"><path d="M12 4l7 7-1.4 1.4-4.6-4.6V20h-2V7.8l-4.6 4.6L5 11z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ---------------- HARTA / RUTE ---------------- -->
+  <div id="tab-map" class="tab-pane flush">
+    <div class="map-wrap">
+      <div id="map"></div><div id="map-grid" aria-hidden="true"></div>
+      <button id="grid-info" class="hidden" onclick="fitBase()">No map detail · north up</button>
+
+      <div class="map-stats">
+        <div class="k" id="distance-label">Route</div>
+        <div class="v" id="distance-display">0.00 km</div>
+      </div>
+      <!-- The route GLYPH is following, as it reports it (SYS_ROUTE). -->
+      <div class="map-stats route-left hidden" id="route-left">
+        <div class="rl-text">
+          <div class="k">Left</div>
+          <div class="v">--</div>
+        </div>
+        <!-- GLYPH stops following it (CMD_ROUTE_CLEAR), so a new one can start. -->
+        <button class="route-stop hidden" id="route-stop" onclick="stopGlyphRoute()"
+                aria-label="Stop this route on GLYPH">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <path d="M7 7l10 10M17 7 7 17"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Two grouped glass controls, the way a maps app stacks them. -->
+      <div class="map-tools">
+        <div class="map-group">
+          <button class="map-tool" id="btn-style" onclick="toggleMapStyle()" aria-label="Map style">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+              <path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+          </button>
+          <!-- Keeps what the map shows, for use with no signal. -->
+          <button class="map-tool" id="btn-save-area" onclick="saveMapArea()"
+                  aria-label="Save this area for use offline">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v6M12 15l3 3 3-3"/>
+            </svg>
+          </button>
+          <button class="map-tool" id="btn-follow" onclick="locateUser()" aria-label="Follow GLYPH">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.5l7.2 2.3L12.5 20z"/></svg>
+          </button>
+        </div>
+        <div class="map-group">
+          <button class="map-tool" id="btn-edit" onclick="toggleSheet()" aria-label="Route tools">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>
+            </svg>
+          </button>
+          <button class="map-tool" onclick="undoLastPoint()" aria-label="Undo last point">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>
+            </svg>
+          </button>
+          <button class="map-tool" onclick="clearMap()" aria-label="Clear route">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="map-progress hidden" id="area-bar" role="status">
+        <div class="dl-top">
+          <span id="area-name">map area</span>
+          <button class="link-btn danger" onclick="cancelMapArea()">Stop</button>
+        </div>
+        <div class="dl-track"><div class="dl-fill" id="area-fill"></div></div>
+      </div>
+
+      <div class="map-fail" id="map-fail">
+        <strong>Map unavailable</strong>
+        <span>The map library could not load. Reopen the app &mdash; everything else keeps working.</span>
+      </div>
+    </div>
+
+    <!-- The route panel: small, so the map stays in view. Draw or auto route,
+         then send; the KML tools fold away behind the last button. -->
+    <div class="sheet gone" id="route-sheet">
+      <button class="sheet-grip" type="button" aria-label="Hide the route panel"
+              onclick="toggleSheet()"></button>
+
+      <div class="offline-note" id="offline-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+        </svg>
+        <span id="offline-note-text">Offline · straight lines only</span>
+      </div>
+
+      <div class="seg">
+        <button class="active" id="btn-mode-draw" onclick="setMode('draw')">Draw</button>
+        <button id="btn-mode-route" onclick="setMode('route')">Auto route</button>
+      </div>
+
+      <div id="route-section" class="route-section hidden">
+        <!-- Places anywhere in the world; towns are found with no internet
+             (dashboard/places), and suggested while typing. -->
+        <div class="route-form" id="route-form">
+          <input type="text" id="start-location" class="text-input" placeholder="Start (e.g. Brasov)"
+                 list="place-suggest" autocomplete="off" enterkeyhint="next" oninput="suggestPlaces(this)">
+          <input type="text" id="end-location" class="text-input" placeholder="Destination (e.g. Sinaia)"
+                 list="place-suggest" autocomplete="off" enterkeyhint="go" oninput="suggestPlaces(this)"
+                 onkeydown="if (event.key === 'Enter') calculateRoute()">
+          <datalist id="place-suggest"></datalist>
+          <div class="route-go">
+            <div class="seg">
+              <button class="active" id="btn-route-foot" onclick="setRouteProfile('foot')">On foot</button>
+              <button id="btn-route-bike" onclick="setRouteProfile('bike')">Bike</button>
+              <button id="btn-route-car" onclick="setRouteProfile('car')">Car</button>
+            </div>
+            <button class="btn primary" id="btn-calc-route" onclick="calculateRoute()">Go</button>
+          </div>
+        </div>
+        <button class="route-summary hidden" id="route-summary" type="button" onclick="editRoute()">
+          <span id="route-summary-text"></span><span class="edit">Edit</span>
+        </button>
+        <div class="sheet-note" id="route-note" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="kml-row hidden" id="kml-row">
+        <input type="text" id="filename" class="text-input" value="My_Route" placeholder="Route name"
+               aria-label="Route name">
+        <button class="sq-btn" onclick="downloadKML()" aria-label="Save as a KML file">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+        </button>
+        <button class="sq-btn" onclick="document.getElementById('kml-upload').click()" aria-label="Open a KML file">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+          </svg>
+        </button>
+        <input type="file" id="kml-upload" accept=".kml" class="hidden" onchange="handleKMLUpload(event)">
+      </div>
+
+      <!-- Send: into GLYPH's memory, shown whole on its map. The card button
+           keeps it on GLYPH's card for later, and nothing opens there. -->
+      <div class="send-row">
+        <button class="btn primary" id="btn-send-route" onclick="sendRouteToDevice('mem')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19V5M5 12l7-7 7 7"/><path d="M4 21h16"/>
+          </svg>
+          Send to GLYPH
+        </button>
+        <button class="sq-btn" id="btn-send-sd" onclick="sendRouteToDevice('sd')"
+                aria-label="Save on GLYPH's memory card only">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 2h9a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/><path d="M10 6v3M13 6v3M16 6v3"/>
+          </svg>
+        </button>
+        <!-- Before a trip: the map along the route, for no signal. -->
+        <button class="sq-btn" id="btn-save-route-map" onclick="saveRouteMap()"
+                aria-label="Save the map along this route for use offline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v6M12 15l3 3 3-3"/>
+          </svg>
+        </button>
+        <button class="sq-btn" id="btn-kml-more" onclick="toggleKmlRow()" aria-expanded="false"
+                aria-label="Route name and KML files">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+        </button>
+      </div>
+
+      <div class="dl-bar hidden" id="up-bar">
+        <div class="dl-top">
+          <span id="up-name">route.kml</span>
+          <button class="link-btn danger" onclick="cancelUpload()">Stop</button>
+        </div>
+        <div class="dl-track"><div class="dl-fill" id="up-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------------- FISIERE ---------------- -->
+  <div id="tab-files" class="tab-pane">
+
+    <div class="page-head">
+      <h1>Files</h1>
+    </div>
+
+    <!-- One place at a time: the card, the books, or what this phone recorded. -->
+    <div class="seg seg-card" id="files-seg" role="tablist">
+      <button class="active" data-view="card" onclick="setFilesView('card')">SD card</button>
+      <button data-view="books" onclick="setFilesView('books')">Books</button>
+      <button data-view="phone" onclick="setFilesView('phone')">Tracks</button>
+    </div>
+
+    <div id="file-tools" class="field-line">
+      <button onclick="switchTab('tab-map');showToast('Frame the area, then tap the folded map to save it')"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>Offline map</button>
+      <button onclick="markBase()" id="file-base"><svg viewBox="0 0 24 24"><path d="M5 22V3h14l-3 5 3 5H5"/></svg>Set base</button>
+    </div>
+    <section id="saved-maps" class="group hidden">
+      <div class="group-head">Saved areas</div>
+      <div class="card" id="area-list"></div>
+    </section>
+    <section class="group files-view hidden" data-view="phone">
+      <div class="group-head"><span>Recorded on this phone</span>
+        <button class="link-btn" onclick="exportLog()">Export log</button>
+      </div>
+      <div class="card list-body" id="sessions-list">
+        <div class="empty">No recorded tracks yet.</div>
+      </div>
+    </section>
+
+    <!-- Carti pentru ecranul e-ink: cateva clasice gata pregatite, plus orice
+         .txt sau .epub de pe telefon. Aplicatia le curata si le trimite pe card. -->
+    <section class="group needs-link files-view hidden" data-view="books" id="card-books">
+      <div class="group-head"><span>Books for GLYPH</span></div>
+      <div class="card">
+        <div class="list-body" id="books-list">
+          <div class="empty">Loading the library&hellip;</div>
+        </div>
+        <button class="action" id="btn-add-book" onclick="document.getElementById('book-upload').click()">
+          <span class="ico sq orange">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M12 7v6M9 10h6"/>
+            </svg>
+          </span>
+          <span>Add your own book<span class="sub">EPUB or TXT from this phone</span></span>
+        </button>
+        <input type="file" id="book-upload" accept=".txt,.epub,text/plain,application/epub+zip" class="hidden" onchange="handleBookFile(event)">
+        <div class="dl-bar hidden" id="book-bar">
+          <div class="dl-top">
+            <span id="book-name">book</span>
+            <button class="link-btn danger" onclick="cancelUpload()">Stop</button>
+          </div>
+          <div class="dl-track"><div class="dl-fill" id="book-fill"></div></div>
+        </div>
+      </div>
+      <div class="group-foot">On GLYPH: menu &rarr; Books. <b>C</b> next page, <b>A</b> back, <b>B</b> the list. It remembers your page.</div>
+    </section>
+
+    <section class="group needs-link files-view" data-view="card" id="card-sd">
+      <div class="group-head"><span>Memory card</span>
+        <button class="link-btn" onclick="requestSDList()">Refresh</button>
+      </div>
+      <div class="sd-chips" id="sd-chips"></div>
+      <div class="card">
+        <div class="offline-note show hidden" id="sd-missing">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+          </svg>
+          <span>No memory card in the device.</span>
+        </div>
+
+        <div class="dl-bar hidden" id="dl-bar">
+          <div class="dl-top">
+            <span id="dl-name">file</span>
+            <button class="link-btn danger" onclick="cancelDownload()">Stop</button>
+          </div>
+          <div class="dl-track"><div class="dl-fill" id="dl-fill"></div></div>
+        </div>
+
+        <div class="list-body" id="sd-list">
+          <div class="empty">Connect GLYPH, then tap Refresh to see its card.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ---------------- COMENZI ---------------- -->
+  <div id="tab-control" class="tab-pane">
+
+    <div class="page-head">
+      <h1>Settings</h1>
+    </div>
+
+    <label class="setting-query"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" class="input-box" id="settings-search" placeholder="Find a setting…" aria-label="Find a setting" oninput="findSettings()"></label>
+    <small class="hidden" id="settings-empty">No settings match.</small>
+    <!-- Until GLYPH answers, one line says so, not a label on every section. -->
+    <div class="link-banner" id="control-link-banner">
+      <span class="ico sq orange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+      </span>
+      <span><b>Not connected</b>Tap the logo to connect.</span>
+    </div>
+
+    <!-- Shown once GLYPH reports its settings (firmware 03.10.26.3 and later). -->
+    <section class="group hidden" id="card-device">
+      <div class="group-head"><span>Device</span></div>
+      <div class="card action-list">
+        <button class="action hidden" id="btn-dev-setup" onclick="openSetup()">
+          <span class="ico sq blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/></svg>
+          </span>
+          <span>Finish setting up GLYPH<span class="sub">name, language, radio band, time zone</span></span>
+        </button>
+        <button class="action" onclick="openSetup('name')">
+          <span class="ico sq indigo">
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0z"/></svg>
+          </span>
+          <span>Name<span class="sub">signs your messages</span></span>
+          <span class="action-val" id="dev-name">--</span>
+        </button>
+        <button class="action" onclick="openSetup('lang')">
+          <span class="ico sq teal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          </span>
+          <span>Language</span>
+          <span class="action-val" id="dev-lang">--</span>
+        </button>
+        <button class="action" onclick="openSetup('freq')">
+          <span class="ico sq orange">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 12v9"/><circle cx="12" cy="10" r="2" fill="currentColor"/><path d="M7.8 5.8a6 6 0 0 0 0 8.4M16.2 5.8a6 6 0 0 1 0 8.4M5 3a10 10 0 0 0 0 14M19 3a10 10 0 0 1 0 14"/></svg>
+          </span>
+          <span>Radio band</span>
+          <span class="action-val" id="dev-freq">--</span>
+        </button>
+        <button class="action" onclick="openSetup('utc')">
+          <span class="ico sq gray">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </span>
+          <span>Time zone</span>
+          <span class="action-val" id="dev-utc">--</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="group">
+      <div class="group-head"><span>Team and power</span></div>
+      <div class="card">
+        <div class="field">
+          <div class="field-row">
+            <input type="text" id="inp-team" class="text-input" value="ALPHA" maxlength="16" aria-label="Team channel">
+            <button class="btn primary" id="btn-save-team" onclick="saveTeam()">Save</button>
+          </div>
+        </div>
+      </div>
+      <div class="group-foot">Team channel: only GLYPHs with the same team name read your secure messages.</div>
+      <div class="seg seg-card seg-gap">
+        <button class="active" id="pwr-normal" onclick="confirmPwr('NORMAL')">Normal</button>
+        <button id="pwr-eco" onclick="confirmPwr('ECO')">Eco</button>
+        <button id="pwr-stealth" onclick="confirmPwr('STEALTH')">Stealth</button>
+      </div>
+      <div class="group-foot">Eco checks GPS every 10 s and turns Bluetooth off. Stealth stops the radio.
+        In Normal and Eco, GLYPH passes on every message it hears, for any team.</div>
+    </section>
+
+    <section class="group needs-link hidden" id="card-mtpos">
+      <div class="group-head"><span>Meshtastic</span></div>
+      <div class="card rows">
+        <label class="row switch-row">
+          <span class="row-label"><i class="sq green"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></i>
+            <span>Share approximate GPS<span class="sub">Public · ~5 km</span></span></span>
+          <span class="switch"><input type="checkbox" id="sw-mtpos" onchange="toggleMtPosition(this)"><span></span></span>
+        </label>
+        <label class="row switch-row hidden" id="row-mtnet">
+          <span class="row-label"><i class="sq blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></i>
+            <span>Internet relay<span class="sub">Public messages only</span></span></span>
+          <span class="switch"><input type="checkbox" id="sw-mtnet" onchange="toggleMtNet(this)"><span></span></span>
+        </label>
+      </div>
+      <div class="group-foot">Your place: off, only your team knows it. Internet: a Meshtastic node with internet near you can carry your public messages, and a public SOS, to people far away. Team and private messages never go that way.</div>
+    </section>
+
+    <section class="group needs-link hidden" id="card-medical">
+      <div class="group-head"><span>Medical card</span></div>
+      <div class="card action-list" id="med-closed">
+        <button class="action" onclick="openMedical(true)">
+          <span class="ico sq red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+          <span><span id="med-title">Fill it in</span><span class="sub" id="med-summary">shown on GLYPH when the battery runs out</span></span>
+        </button>
+      </div>
+      <div class="card hidden" id="med-open">
+        <div class="field med-field"><label for="med-0">Name</label><input type="text" id="med-0" class="text-input" maxlength="24" autocomplete="off"></div>
+        <div class="field med-field"><label for="med-1">Blood type</label><input type="text" id="med-1" class="text-input" maxlength="8" placeholder="A+" autocomplete="off"></div>
+        <div class="field med-field"><label for="med-2">Allergies</label><input type="text" id="med-2" class="text-input" maxlength="76" placeholder="Penicillin" autocomplete="off"></div>
+        <div class="field med-field"><label for="med-3">Conditions and medicines</label><input type="text" id="med-3" class="text-input" maxlength="76" autocomplete="off"></div>
+        <div class="field med-field"><label for="med-4">Call in an emergency</label><input type="text" id="med-4" class="text-input" maxlength="32" placeholder="Name and phone number" autocomplete="off"></div>
+        <div class="field"><div class="med-actions"><button class="btn" onclick="openMedical(false)">Close</button><button class="btn primary" id="btn-med-save" onclick="saveMedical()">Save on GLYPH</button></div></div>
+      </div>
+      <div class="group-foot hidden" id="med-foot">When the battery runs out, GLYPH shows this card, and it stays on the screen with no power. Anyone who finds GLYPH can read it. It is kept only on GLYPH and never goes out by radio.</div>
+    </section>
+
+    <section class="group needs-link" id="card-shortcuts">
+      <div class="group-head"><span>On GLYPH</span></div>
+      <div class="card action-list">
+        <button class="action" onclick="pressBtn('AB@')">
+          <span class="ico sq red">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>
+          </span>
+          <span>Start or stop recording<span class="sub">A + B on GLYPH</span></span>
+        </button>
+        <button class="action" onclick="pressBtn('7@')">
+          <span class="ico sq orange">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/></svg>
+          </span>
+          <span>Open books<span class="sub">shows the book list on the screen</span></span>
+        </button>
+        <button class="action warn" onclick="confirmSOS()">
+          <span class="ico sq red">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>
+          </span>
+          <span>Broadcast SOS<span class="sub">B + C &middot; repeats until stopped</span></span>
+        </button>
+        <button class="action" onclick="confirmShutdown()">
+          <span class="ico sq gray">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+          </span>
+          <span>Shut down<span class="sub">A + C &middot; deep sleep</span></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="group needs-link hidden" id="card-pair">
+      <div class="group-head"><span>Security</span></div>
+      <div class="card rows">
+        <label class="row switch-row hidden" id="row-pair">
+          <span class="row-label"><i class="sq green"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.6 8 11 4.6-1.4 8-6 8-11V5z"/></svg></i>
+            <span>Pairing code<span class="sub" id="dev-pair-sub"></span></span></span>
+          <span class="switch"><input type="checkbox" id="sw-pair" onchange="togglePairing(this)"><span></span></span>
+        </label>
+      </div>
+      <div class="card action-list" style="margin-top:10px">
+        <button class="action hidden" id="btn-dev-forget" onclick="forgetPhones()">
+          <span class="ico sq red">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M4 4l16 16"/></svg>
+          </span>
+          <span>Forget paired phones<span class="sub">GLYPH asks for a new code next time</span></span>
+        </button>
+      </div>
+      <div class="group-foot">With pairing on, the link is encrypted and only one phone can use GLYPH at a time.</div>
+    </section>
+
+    <section class="group needs-link" id="card-fw">
+      <div class="group-head"><span>Firmware</span></div>
+      <div class="card">
+        <!-- Versiunea de pe aparat, langa cea publicata pe site. -->
+        <div class="fw-state" id="fw-state"></div>
+
+        <button class="action" id="btn-fw-site" onclick="updateFromSite()">
+          <span class="ico sq blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+          </span>
+          <span>Update over Wi-Fi<span class="sub">GLYPH downloads the published build itself</span></span>
+        </button>
+
+        <!-- Reteaua se cere doar cand chiar se face actualizarea. -->
+        <div class="wifi-form hidden" id="wifi-form">
+          <label class="wifi-row">
+            <span>Network</span>
+            <input type="text" id="wifi-ssid" autocomplete="off" autocapitalize="none"
+                   spellcheck="false" placeholder="Wi-Fi name">
+          </label>
+          <label class="wifi-row">
+            <span>Password</span>
+            <input type="password" id="wifi-pass" autocomplete="off" placeholder="leave empty if open">
+          </label>
+          <label class="wifi-remember">
+            <input type="checkbox" id="wifi-remember"> Remember on this phone
+          </label>
+          <div class="wifi-note" id="wifi-note"></div>
+          <div class="wifi-actions">
+            <button class="m-btn cancel" onclick="closeWifiForm()">Cancel</button>
+            <button class="m-btn ok" onclick="startWifiUpdate()">Start</button>
+          </div>
+        </div>
+
+        <div class="dl-bar hidden" id="ota-bar">
+          <div class="dl-top">
+            <span id="ota-name">firmware</span>
+            <button class="link-btn danger" onclick="cancelOta()">Stop</button>
+          </div>
+          <div class="dl-track"><div class="dl-fill" id="ota-fill"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="group">
+      <div class="group-head"><span>App</span></div>
+      <div class="card action-list">
+        <!-- Shown only while the browser offers to install the app. -->
+        <button class="action hidden" id="btn-install" onclick="installApp()">
+          <span class="ico sq blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>
+            </svg>
+          </span>
+          <span>Install GLYPH on this phone<span class="sub">own icon, opens without internet</span></span>
+        </button>
+        <button class="action" onclick="openGuide()">
+          <span class="ico sq indigo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="9"/><path d="M9.2 9.2a2.8 2.8 0 1 1 3.6 2.7c-.6.2-.8.7-.8 1.3v.3"/><path d="M12 17h.01"/>
+            </svg>
+          </span>
+          <span>Show me around again<span class="sub">walks through every part</span></span>
+        </button>
+        <!-- In the app: the firmware inside it, over a USB-C cable. Needs no
+             Bluetooth link, so a blank GLYPH can be set up too. -->
+        <button class="action hidden" id="btn-usb-open" onclick="openUsbSetup(false)">
+          <span class="ico sq indigo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 2h4v5h-4zM8 7h8v6a4 4 0 0 1-8 0zM12 17v5"/>
+            </svg>
+          </span>
+          <span>Install firmware over USB-C<span class="sub" id="usb-sub">No computer and no internet needed</span></span>
+        </button>
+        <!-- Shown only while saved map areas take up space on the phone. -->
+        <button class="action hidden" id="btn-clear-areas" onclick="clearMapAreas()">
+          <span class="ico sq red">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>
+            </svg>
+          </span>
+          <span>Delete saved map areas<span class="sub" id="areas-sub"></span></span>
+        </button>
+      </div>
+      <div class="group-foot"><span id="offline-foot">Works offline once opened.</span> <a href="../privacy.html">Privacy</a></div>
+    </section>
+
+    <!-- Notifications, Range check and Diagnostics: behind one row. -->
+    <section class="group" id="card-more">
+      <div class="group-head"><span>More</span></div>
+      <div class="card action-list">
+        <button class="action adv-toggle" id="btn-advanced" onclick="toggleAdvanced()" aria-expanded="false" aria-controls="advanced-body">
+          <span class="ico sq gray">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+          </span>
+          <span>Advanced<span class="sub">notifications, range check, diagnostics</span></span>
+        </button>
+      </div>
+    </section>
+
+    <div class="adv-body hidden" id="advanced-body">
+    <section class="group">
+      <div class="group-head"><span>Notifications</span></div>
+      <div class="card rows">
+        <label class="row switch-row">
+          <span class="row-label"><i class="sq red"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.4-2h-4.8A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5-6.7V3.5a2 2 0 0 0-4 0v.8A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg></i>Allow notifications</span>
+          <span class="switch"><input type="checkbox" id="ntf-on" onchange="setNotifyEnabled(this.checked)"><span></span></span>
+        </label>
+        <label class="row switch-row ntf-sub">
+          <span class="row-label"><i class="sq blue"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/></svg></i>New messages</span>
+          <span class="switch"><input type="checkbox" id="ntf-msg" checked onchange="saveNotifyPrefs()"><span></span></span>
+        </label>
+        <label class="row switch-row ntf-sub">
+          <span class="row-label"><i class="sq orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 8v5M12 17h.01"/></svg></i>SOS, battery, link</span>
+          <span class="switch"><input type="checkbox" id="ntf-alert" checked onchange="saveNotifyPrefs()"><span></span></span>
+        </label>
+        <label class="row switch-row ntf-sub">
+          <span class="row-label"><i class="sq green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg></i>Transfers finished</span>
+          <span class="switch"><input type="checkbox" id="ntf-done" checked onchange="saveNotifyPrefs()"><span></span></span>
+        </label>
+      </div>
+      <div class="group-foot" id="ntf-foot">Alerts arrive while the app is in the background and GLYPH is connected.</div>
+    </section>
+
+    <section class="group needs-link" id="card-range">
+      <div class="group-head"><span>Range check</span>
+        <button class="link-btn" onclick="sendRangePing()">Ping</button>
+      </div>
+      <div class="card list-body" id="range-list">
+        <div class="empty">No replies yet.<br>
+          Ping asks every GLYPH in range to answer with how well it heard you.</div>
+      </div>
+    </section>
+
+    <section class="group needs-link" id="card-diag">
+      <div class="group-head"><span>Diagnostics</span>
+        <button class="link-btn" onclick="requestDiag()">Run</button>
+        <button class="link-btn" onclick="copyDiag()">Copy</button>
+      </div>
+      <div class="card rows" id="diag-body">
+        <div class="empty">Asks the device what actually answers on its internal bus.<br>
+          Useful when a sensor seems dead: it tells you whether the chip replies at all.</div>
+      </div>
+    </section>
+    </div>
+  </div>
+</div>
+
+
+<!-- ====================== BARA DE JOS ======================
+     O capsula de sticla care pluteste peste continut. Pastila tab-ului activ
+     e ULTIMUL copil, ca selectorii .nav-btn:nth-child() din ghid sa numere
+     doar butoanele. Ordinea: Status, Comms, Routes, Files, Control. -->
+<nav class="bottom-nav" aria-label="Sections">
+  <button class="nav-btn active" aria-current="page" onclick="switchTab('tab-status', this)">
+    <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    <span>Home</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('tab-comms', this)">
+    <svg class="nav-icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>Messages</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('tab-map', this)">
+    <svg class="nav-icon" viewBox="0 0 24 24"><path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>
+    <span>Map</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('tab-files', this)">
+    <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>
+    <span>Files</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('tab-control', this)">
+    <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="18" r="2" fill="currentColor" stroke="none"/></svg>
+    <span>Settings</span>
+  </button>
+  <span class="nav-pill" id="nav-pill" aria-hidden="true"></span>
+</nav>
+
+<!-- First setup of a GLYPH, and later edits of one setting (glyph-device.js). -->
+<div class="setup" id="setup" aria-hidden="true" role="dialog" aria-label="Set up GLYPH">
+  <div class="setup-top">
+    <button class="setup-link" id="setup-back" type="button" onclick="setupBack()">Later</button>
+    <div class="setup-dots" id="setup-dots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <span class="setup-link" aria-hidden="true"></span>
+  </div>
+
+  <div class="setup-body">
+    <section class="setup-step" data-step="welcome">
+      <img src="logo.svg" alt="" class="setup-logo">
+      <h2>Set up your GLYPH</h2>
+      <p>Give it a name, pick its language, the radio band of your country and your time zone. It takes a minute, and you can change any of it later.</p>
+    </section>
+
+    <section class="setup-step" data-step="name">
+      <h2>What’s your name?</h2>
+      <p>GLYPH signs every message with it, so your team knows who is talking.</p>
+      <input type="text" id="setup-name" class="setup-input" maxlength="16" autocomplete="off"
+             autocapitalize="words" spellcheck="false" placeholder="e.g. MARIO" oninput="onSetupName(this)"
+             onkeydown="if(event.key==='Enter')setupNext()">
+      <div class="setup-hint" id="setup-name-hint">Up to 16 letters, digits, spaces, . _ -</div>
+    </section>
+
+    <section class="setup-step" data-step="lang">
+      <h2>Language</h2>
+      <p>The language of the menus on GLYPH’s screen.</p>
+      <div class="setup-picks" id="setup-langs"></div>
+    </section>
+
+    <section class="setup-step" data-step="freq">
+      <h2>Radio band</h2>
+      <p>Use the band allowed where you are. Everyone on your team needs the same one.</p>
+      <div class="setup-bands" id="setup-freqs">
+        <button type="button" class="band" data-v="868" onclick="pickSetup('freq',868)">
+          <b>868 MHz</b><span>Europe, Africa, Middle East, India</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </button>
+        <button type="button" class="band" data-v="915" onclick="pickSetup('freq',915)">
+          <b>915 MHz</b><span>Americas, Australia, New Zealand</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="setup-step" data-step="utc">
+      <h2>Time zone</h2>
+      <p>GLYPH takes the time from GPS, which is in UTC; this is how far your clock is from it.</p>
+      <div class="setup-utc">
+        <button type="button" class="utc-step" onclick="stepUtc(-1)" aria-label="15 minutes earlier">−</button>
+        <div class="utc-val" id="setup-utc" aria-live="polite">UTC+0:00</div>
+        <button type="button" class="utc-step" onclick="stepUtc(1)" aria-label="15 minutes later">+</button>
+      </div>
+      <button type="button" class="setup-link center" id="setup-utc-phone" onclick="phoneUtcSetup()">Use this phone’s</button>
+    </section>
+
+    <section class="setup-step" data-step="review">
+      <h2>All set?</h2>
+      <p>GLYPH saves these and opens its main menu.</p>
+      <div class="card rows setup-review">
+        <div class="row"><span class="row-label">Name</span><span class="row-value" id="setup-r-name"></span></div>
+        <div class="row"><span class="row-label">Language</span><span class="row-value" id="setup-r-lang"></span></div>
+        <div class="row"><span class="row-label">Radio band</span><span class="row-value" id="setup-r-freq"></span></div>
+        <div class="row"><span class="row-label">Time zone</span><span class="row-value" id="setup-r-utc"></span></div>
+      </div>
+    </section>
+
+    <section class="setup-finish">
+      <div class="setup-tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h2>Welcome, <span id="setup-done-name"></span></h2>
+      <p>GLYPH is ready.</p>
+    </section>
+  </div>
+
+  <div class="setup-foot">
+    <div class="setup-error hidden" id="setup-error" role="alert"></div>
+    <button type="button" class="btn primary wide setup-next" id="setup-next" onclick="setupNext()">Continue</button>
+  </div>
+</div>
+
+<!-- Firmware over USB-C (the Android app). The first screen of the app,
+     once: a new GLYPH needs its software before anything else. Later it
+     opens from Control. -->
+<div class="setup usb-setup" id="usb-setup" aria-hidden="true" role="dialog" aria-labelledby="usb-title">
+  <div class="setup-top">
+    <button class="setup-link" id="usb-skip" type="button" onclick="closeUsbSetup()">Close</button>
+    <span class="setup-link" aria-hidden="true"></span>
+  </div>
+
+  <div class="setup-body">
+    <section class="setup-step active">
+      <img src="logo.svg" alt="" class="setup-logo">
+      <h2 id="usb-title">Install firmware</h2>
+      <p id="usb-intro">GLYPH gets the firmware inside this app over a USB-C cable: no computer and no internet.</p>
+      <ol class="usb-steps">
+        <li>Plug GLYPH into this phone with a USB-C cable that carries data (some only charge).</li>
+        <li>Tap <b>Install</b>. If Android asks whether GLYPH may use the device, allow it.</li>
+        <li>Wait about a minute, until GLYPH restarts. Settings and pairing are kept.</li>
+      </ol>
+      <div class="dl-bar usb-progress hidden" id="usb-bar">
+        <div class="dl-top">
+          <span id="usb-name">Installing…</span>
+          <button class="link-btn danger" onclick="cancelUsbFlash()">Stop</button>
+        </div>
+        <div class="dl-track"><div class="dl-fill" id="usb-fill"></div></div>
+      </div>
+      <label class="usb-factory">
+        <input type="checkbox" id="usb-factory"> Erase everything on GLYPH (factory reset)
+      </label>
+    </section>
+
+    <section class="setup-finish">
+      <div class="setup-tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h2>Firmware installed</h2>
+      <p>Unplug GLYPH, then tap the logo at the top of the app to connect over Bluetooth.</p>
+    </section>
+  </div>
+
+  <div class="setup-foot">
+    <div class="setup-error hidden" id="usb-note" role="status" aria-live="polite"></div>
+    <button type="button" class="btn primary wide setup-next" id="btn-usb-flash" onclick="startUsbFlash()">Install</button>
+    <button type="button" class="setup-link center hidden" id="usb-ready" onclick="closeUsbSetup()">My GLYPH already has it</button>
+  </div>
+</div>
+
+<!-- While Android pairs with GLYPH (the app starts it, glyph-device.js). -->
+<div class="pair-banner" id="pair-banner" role="status" aria-live="polite">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+  <span><b>Pairing with GLYPH</b>Type the 6-digit code shown on its screen when Android asks.</span>
+</div>
+
+<div class="modal-bg" id="custom-modal">
+  <div class="modal-box" role="alertdialog" aria-labelledby="modal-title">
+    <div class="modal-title" id="modal-title">Info</div>
+    <div class="modal-text" id="modal-text">Message</div>
+    <div class="modal-buttons" id="modal-buttons"></div>
+  </div>
+</div>
+
+<!-- Ghidul: aplicatia insasi, cu un reflector pe butonul despre care se
+     vorbeste. Gaura din intuneric se decupeaza cu o masca SVG. -->
+<div id="coach">
+  <svg id="coach-svg" preserveAspectRatio="none">
+    <defs>
+      <mask id="coach-mask">
+        <rect id="coach-dim" x="0" y="0" width="100%" height="100%" fill="#fff"/>
+        <rect id="coach-hole" x="0" y="0" width="0" height="0" rx="14" fill="#000"/>
+      </mask>
+      <marker id="coach-arrow" viewBox="0 0 10 10" refX="8" refY="5"
+              markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#0A84FF"/>
+      </marker>
+    </defs>
+    <rect x="0" y="0" width="100%" height="100%" fill="rgba(0,0,0,.78)" mask="url(#coach-mask)"/>
+    <rect id="coach-ring" x="0" y="0" width="0" height="0" rx="14"
+          fill="none" stroke="#0A84FF" stroke-width="2.5"/>
+    <path id="coach-line" d="" fill="none" stroke="#0A84FF" stroke-width="2.5"
+          stroke-linecap="round" marker-end="url(#coach-arrow)"/>
+  </svg>
+
+  <div class="coach-card" id="coach-card">
+    <div class="coach-step" id="coach-step"></div>
+    <div class="coach-title" id="coach-title"></div>
+    <div class="coach-body" id="coach-body"></div>
+    <img class="coach-img hidden" id="coach-img" alt="The A, B and C buttons on the device">
+    <div class="coach-actions">
+      <button class="coach-skip" onclick="closeGuide()">Skip</button>
+      <button class="btn" id="coach-back" onclick="guideBack()">Back</button>
+      <button class="btn primary" id="coach-next" onclick="guideNext()">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- SOS in curs: se vede din orice ecran, si se opreste doar deliberat. -->
+<div id="sos-banner" class="sos-banner hidden">
+  <span class="rec-dot"></span>
+  <div style="flex:1;min-width:0"><div class="sos-text" id="sos-text">SOS</div></div>
+  <button class="link-btn danger" onclick="stopSos()">Stop</button>
+</div>
+
+<dialog id="rescue" class="field-sheet">
+  <button class="link-btn" onclick="this.parentNode.close()">Close</button><h2>Emergency</h2>
+  <p><b>EU · Call 112 if possible.</b> Radio SOS does not call 112.</p>
+  <div class="card field-card"><b id="rescue-pos"></b><small id="rescue-age"></small>
+    <div class="field-line"><button id="rescue-copy" onclick="copyRescue()">Copy + time</button>
+    <button id="rescue-qr" onclick="showFixCode()">Show QR</button></div></div>
+  <p>Hold <b>B + C</b> on GLYPH for SOS.</p>
+  <button class="danger-btn" id="rescue-send" onclick="this.parentNode.close();confirmSOS()">Broadcast SOS…</button>
+  <small id="rescue-link"></small><small id="rescue-target"></small>
+  <button id="rescue-med" onclick="this.parentNode.close();showMedical()">Medical card</button>
+</dialog>
+<dialog id="people-dialog" class="field-sheet">
+  <button class="link-btn" onclick="this.parentNode.close()">Close</button><h2>Private message</h2>
+  <p>Choose by node ID.</p>
+  <input type="search" class="input-box" id="node-query" placeholder="Name or !node ID" aria-label="Find node" oninput="drawContacts()">
+  <div id="contacts"></div><button onclick="openInbox()">Private history</button><button onclick="refreshNodes()">Refresh from GLYPH</button>
+</dialog>
+<dialog id="group-dialog" class="field-sheet">
+  <button class="link-btn" onclick="closeGroup()">Close</button><h2 id="group-title">Private group</h2>
+  <div id="group-none">
+    <input class="input-box" id="group-name" placeholder="Group name" maxlength="11" aria-label="Group name">
+    <button onclick="createGroup()">Create private channel</button>
+    <p>Or join an existing channel</p>
+    <input class="input-box" id="group-link" placeholder="Paste Meshtastic link" autocomplete="off" aria-label="Channel link">
+    <select id="group-choice" class="input-box" aria-label="Meshtastic channel" hidden></select>
+    <button onclick="joinGroup()">Join group</button>
+  </div>
+  <div id="group-has" class="hidden"><p>Scan in Meshtastic. Anyone with this code or link can read the group.</p>
+    <div id="group-qr"></div><button onclick="shareGroup()">Share invitation</button><button onclick="leaveGroup()">Leave group</button>
+  </div>
+</dialog>
+<dialog id="field-info" class="field-sheet">
+  <button class="link-btn" onclick="this.parentNode.close()">Close</button><h2 id="info-title"></h2>
+  <div id="info-code"></div><p id="info-detail"></p>
+</dialog>
+<dialog id="check-in" class="field-sheet" aria-labelledby="check-title">
+  <h2 id="check-title">Are you OK?</h2>
+  <strong id="check-left"></strong><p id="check-detail">No reply triggers radio SOS.</p>
+  <button id="check-ok" onclick="answerCheck()">I am OK · stop timer</button>
+  <button onclick="this.parentNode.close();openRescue()">Emergency options</button>
+</dialog>
+<div id="toasts"></div>
+
+<script src="vendor/leaflet/leaflet.js" defer></script>
+<script src="vendor/protomaps-leaflet/protomaps-leaflet.js" defer></script>
+<script src="glyph.js"></script>
+<script src="glyph-books.js"></script>
+<script src="glyph-terrain.js"></script>
+<script src="glyph-device.js"></script>
+<script src="glyph-people.js"></script>
+<script src="vendor/toqr/toqr.js"></script>
+<script src="glyph-group.js"></script>
+<script src="glyph-safety.js"></script>
+<script src="field.js"></script>
+</body>
+</html>

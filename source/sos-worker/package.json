@@ -1,0 +1,9 @@
+{
+  "name": "glyph-sos",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/sat.test.mjs test/worker.test.mjs",
+    "deploy": "npx wrangler deploy"
+  }
+}

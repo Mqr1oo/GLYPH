@@ -1,0 +1,27 @@
+/* flasher.css - styles for flasher/index.html (the rest is Tailwind classes). */
+
+body {
+    background-color: #020617;
+    color: #f8fafc;
+    font-family: 'Inter', sans-serif;
+    background-image: radial-gradient(circle at 50% 50%, #1e293b 0%, #020617 100%);
+}
+.glass-card {
+    background: rgba(15, 23, 42, 0.8);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+}
+.logo-glow {
+    filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.2));
+}
+esp-web-install-button {
+    --esp-tools-button-color: #3b82f6;
+    --esp-tools-button-text-color: #ffffff;
+}
+
+
+#terminal::-webkit-scrollbar { width: 8px; }
+#terminal::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.3); border-radius: 4px; }
+#terminal::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+#terminal::-webkit-scrollbar-thumb:hover { background: #475569; }

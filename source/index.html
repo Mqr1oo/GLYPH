@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0B0C0E">
+    <meta name="description" content="GLYPH - an off-grid team communicator: LoRa messaging, team radar, SOS and routes, with a phone app over Bluetooth.">
+    <title>GLYPH</title>
+    <link rel="icon" href="dashboard/icon-192.png">
+    <link rel="apple-touch-icon" href="dashboard/icon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        /* Same tokens as the app, so the hub and the dashboard read as one product. */
+        :root {
+            --bg: #0B0C0E;
+            --surface: #15171A;
+            --surface-2: #1D2024;
+            --line: #262A2F;
+            --ink: #F0F2F4;
+            --ink-2: #9AA3AB;
+            --ink-3: #6B747C;
+            --accent: #2E8DFF;
+            --ok: #35D07F;
+            --warn: #FFB020;
+            --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+            background: var(--bg) radial-gradient(120% 60% at 50% 0%, #16202E 0%, transparent 60%) no-repeat;
+            color: var(--ink);
+            font-family: var(--sans);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* The old card was width:90% plus 40px of padding on each side, which
+           is wider than a phone: its edges were cut off by overflow:hidden. */
+        .hub {
+            width: 100%;
+            max-width: 420px;
+            animation: rise .6s cubic-bezier(.16, 1, .3, 1) both;
+        }
+        @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+        @media (prefers-reduced-motion: reduce) { .hub { animation: none; } }
+
+        .brand { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 28px; }
+        .brand img {
+            width: 76px; height: 76px; border-radius: 22px;
+            background: var(--surface); border: 1px solid var(--line);
+            padding: 10px; margin-bottom: 18px;
+            box-shadow: 0 12px 40px rgba(46, 141, 255, .18);
+        }
+        h1 {
+            margin: 0;
+            font-family: var(--mono);
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: .14em;
+        }
+        .tagline { margin: 8px 0 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.5; }
+
+        .links { display: flex; flex-direction: column; gap: 10px; }
+        .link {
+            display: flex; align-items: center; gap: 14px;
+            padding: 15px 16px;
+            min-height: 72px;
+            border-radius: 16px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            color: var(--ink);
+            text-decoration: none;
+            transition: border-color .15s, background .15s, transform .15s;
+        }
+        .link:hover { border-color: #3A4048; background: var(--surface-2); }
+        .link:active { transform: scale(.985); }
+        .link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .link.primary {
+            background: linear-gradient(160deg, #2E8DFF, #1C6FDB);
+            border-color: transparent;
+            box-shadow: 0 10px 30px rgba(46, 141, 255, .25);
+        }
+        .link.primary .sub { color: rgba(255, 255, 255, .78); }
+        .link.primary .ico { background: rgba(255, 255, 255, .16); color: #fff; }
+        .ico {
+            width: 42px; height: 42px; flex: none;
+            display: grid; place-items: center;
+            border-radius: 12px;
+            background: var(--surface-2);
+            color: var(--accent);
+        }
+        .ico svg { width: 20px; height: 20px; }
+        .txt { flex: 1; min-width: 0; }
+        .title { display: block; font-weight: 600; font-size: 15.5px; }
+        .sub { display: block; margin-top: 2px; font-size: 12.5px; color: var(--ink-3); line-height: 1.4; }
+        .chev { color: var(--ink-3); flex: none; }
+        .link.primary .chev { color: rgba(255, 255, 255, .8); }
+
+        .foot {
+            margin-top: 22px;
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--ink-3);
+            letter-spacing: .02em;
+        }
+        .foot a { color: var(--ink-2); text-decoration: none; }
+        .foot a:hover { color: var(--ink); }
+        .fw { display: flex; align-items: center; gap: 8px; }
+        .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }
+        .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px rgba(53, 208, 127, .15); }
+    </style>
+</head>
+<body>
+
+<main class="hub">
+    <div class="brand">
+        <img src="dashboard/logo.svg" alt="">
+        <h1>GLYPH</h1>
+        <p class="tagline">Off-grid team communicator.<br>Messages, team radar and SOS over LoRa — no signal needed.</p>
+    </div>
+
+    <nav class="links">
+        <a class="link primary" href="dashboard/glyph.html">
+            <span class="ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18h3"/></svg>
+            </span>
+            <span class="txt">
+                <span class="title">Open the app</span>
+                <span class="sub">Pair with your GLYPH over Bluetooth</span>
+            </span>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+        </a>
+        <a class="link" href="flasher/">
+            <span class="ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            </span>
+            <span class="txt">
+                <span class="title">Install firmware</span>
+                <span class="sub">First flash over USB, from a computer</span>
+            </span>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+        </a>
+        <a class="link" href="KML/">
+            <span class="ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>
+            </span>
+            <span class="txt">
+                <span class="title">Route planner</span>
+                <span class="sub">Draw, open and export KML routes</span>
+            </span>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+        </a>
+    </nav>
+
+    <div class="foot">
+        <span class="fw"><span class="dot" id="fw-dot"></span><span id="fw-line">Reading published firmware…</span></span>
+        <a href="https://github.com/Mqr1oo/GLYPH">GLYPH on GitHub</a>
+    </div>
+</main>
+
+<script>
+// The footer used to say "SYSTEM STATUS: OPERATIONAL" with a blinking green
+// dot - always, whatever the state. It now shows something true: the build
+// published on this site, read from the same file the app and flasher use.
+(async function () {
+    const line = document.getElementById('fw-line');
+    const dot = document.getElementById('fw-dot');
+    try {
+        const r = await fetch('flasher/firmware.json', { cache: 'no-store' });
+        if (!r.ok) throw new Error();
+        const m = await r.json();
+        line.textContent = 'Firmware ' + (m.version || '?') + (m.built ? ' · ' + m.built : '');
+        dot.classList.add('ok');
+    } catch (e) {
+        line.textContent = 'Firmware info unavailable';
+    }
+})();
+</script>
+</body>
+</html>

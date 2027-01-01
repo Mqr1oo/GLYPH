@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.glyphlive'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.glyphlive"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // 1.17 has ProgressStyle and the promoted-notification calls (Android 16
+  // Live Updates); below Android 16 they fall back to a plain notification.
+  implementation "androidx.core:core-ktx:1.17.0"
+}

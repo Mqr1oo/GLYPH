@@ -56,6 +56,5 @@ the same band.
 ## After assembly
 
 1. Run the **[diagnostic](../diagnostic/README.md)**: it shows which modules answer.
-2. Install the **[firmware](../firmware/README.md)** from the app, with the access code that comes
-   with your GLYPH.
+2. Install the **[firmware](../firmware/README.md)** from the app.
 3. Read the **[user guide](../docs/guide.md)**.

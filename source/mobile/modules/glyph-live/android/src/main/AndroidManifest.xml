@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+  <!-- Android 16: lets the ongoing notification become a Live Update (the
+       chip in the status bar). The user can turn it off per app. -->
+  <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
+  <application>
+    <!-- Keeps the Bluetooth link to GLYPH alive while the app is in the
+         background, with the ongoing notification as its face. -->
+    <service
+      android:name="expo.modules.glyphlive.GlyphLiveService"
+      android:exported="false"
+      android:foregroundServiceType="connectedDevice" />
+  </application>
+</manifest>

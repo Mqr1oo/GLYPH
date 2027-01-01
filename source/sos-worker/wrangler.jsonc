@@ -1,0 +1,9 @@
+{
+  // GLYPH SOS by satellite. Its own Worker, apart from the site's, so the
+  // site can be redeployed without touching the alert path. Secrets: see
+  // src/index.js and README.md.
+  "name": "glyph-sos",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Even a socket on 127.0.0.1 needs it. -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <!-- Firmware over a USB-C cable; phones without USB host still install the app. -->
+  <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+</manifest>

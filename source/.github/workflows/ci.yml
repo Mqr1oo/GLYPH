@@ -1,0 +1,263 @@
+name: CI
+
+# Ce face: la fiecare push pe GitHub, trei verificari automate.
+#
+#   1. "Teste native"      - ruleaza logica pura (timp, distanta, protocol,
+#                            cripto, KML) pe un calculator din cloud. Cateva
+#                            secunde. Asta prinde regresii de logica.
+#
+#   2. "Compilare firmware"- verifica daca sketch-ul chiar compileaza pentru
+#                            ESP32-S3. Cateva minute. Asta prinde clasa
+#                            "nu mai compileaza" inainte sa ramai cu ea in repo.
+#
+#   3. "Aplicatia de ceas" - testele aplicatiei Wear OS (wear/) si un APK de
+#                            proba, descarcabil din pagina rularii.
+#
+# Nu trebuie sa faci nimic ca sa porneasca. Rezultatul apare in tab-ul
+# "Actions" de pe GitHub si ca bifa verde sau X rosu langa fiecare commit.
+
+on:
+  # Se ruleaza doar
+  # cand se schimba ceva ce se compileaza, iar un push nou opreste rularea veche.
+  push:
+    paths: ['Arduino/**', 'test/**', 'sos-worker/**', 'wear/**', '.github/workflows/ci.yml']
+  pull_request:
+    paths: ['Arduino/**', 'test/**', 'sos-worker/**', 'wear/**', '.github/workflows/ci.yml']
+  workflow_dispatch:   # buton de pornire manuala, din tab-ul Actions
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Versiunea de platforma ESP32 folosita la compilare.
+  #
+  # Pune aici EXACT versiunea pe care o ai in Arduino IDE:
+  # Tools -> Board -> Boards Manager -> cauta "esp32" -> scrie versiunea instalata.
+  # Acum e potrivita cu Arduino IDE-ul tau: 3.3.7.
+  #
+  # Daca versiunea nu exista in index, workflow-ul nu se opreste: instaleaza
+  # ultima disponibila si lasa un avertisment vizibil, ca sa vezi diferenta.
+  ESP32_CORE_VERSION: "3.3.7"
+
+jobs:
+  tests:
+    name: Teste native
+    runs-on: ubuntu-latest
+    # Pe 2026-10-07 un mirror Ubuntu n-a mai raspuns si "apt-get update" a
+    # stat blocat 6 ore. Acum se opreste dupa 15 minute, iar apt renunta la un
+    # mirror dupa 30 de secunde si mai incearca de 3 ori.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instaleaza mbedtls
+        run: |
+          APT="-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+          sudo apt-get $APT update && sudo apt-get $APT install -y libmbedtls-dev
+
+      - name: Ruleaza testele
+        run: |
+          chmod +x test/run.sh
+          ./test/run.sh
+
+      # Serverul care primeste SOS-ul prin satelit: aceiasi octeti ca testul
+      # "Raportul prin satelit" de mai sus.
+      - name: Testele serverului SOS
+        working-directory: sos-worker
+        run: npm test
+
+  wear:
+    name: Aplicatia de ceas
+    # Aplicatia Wear OS din wear/: testele parserului si un APK de proba,
+    # pastrat ca artefact al rularii.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Teste si APK
+        working-directory: wear
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glyph-watch-debug
+          path: wear/app/build/outputs/apk/debug/*.apk
+
+  build:
+    name: Compilare firmware
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instaleaza arduino-cli
+        uses: arduino/setup-arduino-cli@v1
+
+      - name: Ce versiuni folosim
+        # Primul lucru pe care il vrei intr-un log cand ceva pica: din ce s-a plecat.
+        run: |
+          arduino-cli version
+          gcc --version | head -1
+
+      - name: Instaleaza platforma ESP32
+        run: |
+          # --overwrite: fara el, comanda pica daca exista deja o configurare.
+          arduino-cli config init --overwrite
+
+          # Indexul STABIL al Espressif. Cel de pe gh-pages e pentru versiuni de
+          # dezvoltare si nu contine intotdeauna versiunile 2.x - de aceea o
+          # versiune fixata poate sa nu fie gasita acolo.
+          arduino-cli config add board_manager.additional_urls \
+            https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+
+          echo "--- versiuni ESP32 disponibile ---"
+          arduino-cli core search esp32 --all 2>&1 | head -40 || true
+          echo "----------------------------------"
+
+          if arduino-cli core install "esp32:esp32@${ESP32_CORE_VERSION}"; then
+            echo "Instalat esp32:esp32@${ESP32_CORE_VERSION}"
+          else
+            echo "::warning title=Versiune indisponibila::esp32:esp32@${ESP32_CORE_VERSION} nu exista in index. Instalez ultima versiune. Compilarea poate diferi de Arduino IDE-ul tau."
+            arduino-cli core install esp32:esp32
+          fi
+
+          arduino-cli core list
+
+      - name: Instaleaza bibliotecile
+        run: |
+          arduino-cli config set library.enable_unsafe_install true
+
+          # Fiecare biblioteca se instaleaza separat si isi raporteaza singura
+          # esecul ca adnotare. Inainte, un singur "lib install" picat oprea tot
+          # pasul si nu se vedea CARE dintre ele a fost.
+          fail=0
+          install_lib () {
+            if arduino-cli lib install "$1"; then
+              echo "OK   $1"
+            else
+              echo "::error title=Biblioteca lipsa::Nu s-a putut instala: $1"
+              fail=1
+            fi
+          }
+
+          # Dependintele Adafruit, explicit: rezolvarea automata difera intre
+          # versiunile de arduino-cli, iar cand esueaza eroarea apare abia la
+          # compilare, ca "header negasit".
+          install_lib "Adafruit BusIO@1.17.4"
+          install_lib "Adafruit Unified Sensor@1.1.15"
+          install_lib "Adafruit GFX Library@1.12.6"
+
+          # Versiunile din Arduino IDE-ul tau, ca binarul de aici sa fie cel
+          # testat pe aparat (RadioLib 8 a schimbat radio.begin()).
+          install_lib "RadioLib@7.7.1"
+          install_lib "SparkFun u-blox GNSS Arduino Library@2.2.29"
+          install_lib "Adafruit SHT4x Library@1.0.5"
+          install_lib "Adafruit LSM6DS@4.7.4"
+          install_lib "Adafruit LIS3MDL@1.2.5"
+          install_lib "U8g2_for_Adafruit_GFX@1.8.0"
+          install_lib "Button2@2.7.0"
+          # The library is published as "Arduino_Modulino"; "Modulino" is not
+          # in the index, and this step failed on every run because of it.
+          install_lib "Arduino_Modulino@0.9.0"
+
+          # GxEPD nu e in indexul oficial. Instalarea din git cere un flag si
+          # esueaza pe unele versiuni de arduino-cli, asa ca avem si varianta
+          # manuala: descarcam arhiva si o punem direct in folderul de biblioteci.
+          if arduino-cli lib install --git-url https://github.com/ZinggJM/GxEPD.git; then
+            echo "OK   GxEPD (din git)"
+          else
+            echo "::warning title=GxEPD::Instalarea din git a esuat; incerc descarcarea arhivei."
+            LIBDIR="$(arduino-cli config get directories.user)/libraries"
+            mkdir -p "$LIBDIR"
+            if curl -fsSL -o /tmp/gxepd.zip https://github.com/ZinggJM/GxEPD/archive/refs/heads/master.zip \
+               && unzip -q /tmp/gxepd.zip -d "$LIBDIR" \
+               && mv "$LIBDIR/GxEPD-master" "$LIBDIR/GxEPD"; then
+              echo "OK   GxEPD (din arhiva)"
+            else
+              echo "::error title=Biblioteca lipsa::Nu s-a putut instala GxEPD in niciun fel."
+              fail=1
+            fi
+          fi
+
+          arduino-cli lib list
+
+          if [ "$fail" -ne 0 ]; then
+            echo "::error title=Instalare incompleta::Cel putin o biblioteca lipseste - vezi adnotarile de mai sus."
+            exit 1
+          fi
+
+      - name: Pregateste folderul de sketch
+        run: |
+          # Arduino cere ca folderul sa aiba EXACT numele fisierului principal.
+          # La noi fisierul principal e GLYPH_.ino, iar folderul se numeste
+          # Arduino/ - deci copiem intr-un folder cu numele corect, doar pentru
+          # compilare. Fisierele din repo raman neatinse.
+          mkdir -p build/GLYPH_
+          cp Arduino/* build/GLYPH_/
+          ls build/GLYPH_/
+
+      - name: Compileaza
+        run: |
+          set -o pipefail
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32s3:PartitionScheme=min_spiffs,CPUFreq=80,CDCOnBoot=cdc,USBMode=hwcdc \
+            --warnings default \
+            --output-dir build/out \
+            build/GLYPH_ 2>&1 | tee compile.log
+
+      # Binarul, pentru instalarea pe un GLYPH de proba (repo-ul e privat).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glyph-firmware
+          path: |
+            build/out/*.bin
+            build/out/*.elf
+          retention-days: 30
+
+      # Logul complet al unei rulari cere autentificare ca sa fie citit, dar
+      # adnotarile si rezumatul sunt vizibile public pe pagina rularii.
+      # Cand ceva pica, punem eroarea in amandoua, ca sa poata fi vazuta fara cont.
+      - name: Publica eroarea
+        if: failure()
+        run: |
+          if [ -f compile.log ]; then
+            # Primele erori de compilare, ca adnotari - apar sus pe pagina rularii.
+            grep -E "error:|fatal error:" compile.log | head -10 | while IFS= read -r line; do
+              echo "::error title=Eroare de compilare::${line}"
+            done
+
+            {
+              echo "## Compilarea a esuat"
+              echo
+              echo '```'
+              grep -E "error:|fatal|No such file|not found" compile.log | head -40 || echo "(nicio linie de eroare extrasa)"
+              echo '```'
+              echo
+              echo "### Ultimele 60 de linii"
+              echo '```'
+              tail -60 compile.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error title=Esec inainte de compilare::Instalarea platformei sau a bibliotecilor nu a reusit."
+            echo "## A esuat inainte de compilare" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          {
+            echo "### Platforme instalate"
+            echo '```'
+            arduino-cli core list 2>&1 || true
+            echo '```'
+            echo "### Biblioteci instalate"
+            echo '```'
+            arduino-cli lib list 2>&1 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

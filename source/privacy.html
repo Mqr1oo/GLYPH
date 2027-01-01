@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>GLYPH Privacy</title>
+<link rel="icon" href="dashboard/icon-192.png">
+<style>
+  :root{--bg:#000;--surface:#1C1C1E;--ink:#fff;--ink-2:rgba(235,235,245,.62);--accent:#0A84FF;
+        --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.5;
+       -webkit-font-smoothing:antialiased;padding:max(24px,env(safe-area-inset-top)) 16px 48px}
+  main{max-width:680px;margin:0 auto}
+  h1{font-size:34px;letter-spacing:-.02em;margin:12px 0 4px}
+  .date{color:var(--ink-2);font-size:15px;margin:0 0 24px}
+  section{background:var(--surface);border-radius:22px;padding:16px 18px;margin:0 0 14px}
+  h2{font-size:17px;margin:0 0 6px}
+  p,li{color:var(--ink-2);margin:0 0 8px}
+  ul{padding-left:20px;margin:0}
+  a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Privacy</h1>
+  <p class="date">GLYPH app &middot; updated 2 January 2027</p>
+
+  <section>
+    <h2>The short version</h2>
+    <p>No account or activation is required. Chat history stays on your devices. Public radio messages and public SOS coordinates can be received and forwarded by other nodes.</p>
+  </section>
+
+  <section>
+    <h2>Bluetooth</h2>
+    <p>The app uses Bluetooth only to talk to your own GLYPH device: to send and receive messages,
+       routes, books and settings, and to read its battery, position and sensors.</p>
+  </section>
+
+  <section>
+    <h2>Radio messages</h2>
+    <p>Public Meshtastic traffic can be relayed by other nodes and gateways. A shared channel key allows group members to read group traffic. Direct messages use the recipient node key. Treat channel links and QR codes as secrets.</p>
+  </section>
+
+  <section>
+    <h2>Location</h2>
+    <p>The position shown in the app comes from the GPS inside GLYPH. The app does not track your phone.
+       On Android, the system may ask for location access because it is required to scan for Bluetooth
+       devices; the app does not read or store the phone's location.</p>
+  </section>
+
+  <section>
+    <h2>What stays on your phone</h2>
+    <ul>
+      <li>Messages, recorded tracks and an event log, in the app's local storage.</li>
+      <li>Your settings.</li>
+      <li>The Wi-Fi network GLYPH updates its firmware from, with its password only if you ask the app to remember it.</li>
+    </ul>
+    <p>Uninstalling the app or clearing its data removes all of it.</p>
+  </section>
+
+  <section>
+    <h2>Online services the app may contact</h2>
+    <ul>
+      <li>OpenFreeMap (openfreemap.org), for the detailed map when you look at it or save it with internet.
+          The outline map of the whole world is inside the app and needs no connection.</li>
+      <li>Satellite images from Google's map tile servers, when you choose the satellite view with internet.</li>
+      <li>OpenStreetMap Nominatim, when a place is not a town in the list inside the app (a street, a peak,
+          a hut), and the OSRM routing services (FOSSGIS for walking and cycling), when you ask for an
+          automatic route. Only the text you typed or the two points are sent.</li>
+      <li>Terrain Tiles on AWS Open Data, for the heights of a route's area when you send it to GLYPH
+          with internet; the app turns them into the contour lines on GLYPH's map.</li>
+      <li>Expo (expo.dev), to check for and download app updates. The check sends the app's version,
+          the phone's system (Android) and a random number made when the app is installed, which is
+          not linked to you or your phone and is not shared with us.</li>
+      <li>This website, for firmware updates.</li>
+    </ul>
+    <p>These services receive your IP address like any website does. Apart from what is listed above, GLYPH sends them nothing.</p>
+    <p>Map data &copy; OpenStreetMap contributors (OpenFreeMap, OpenMapTiles, Protomaps); places &copy; GeoNames (CC BY 4.0);
+       heights: Terrain Tiles by Mapzen and others (SRTM, GMTED, NED, ETOPO1 and more).</p>
+  </section>
+
+  <section>
+    <h2>Notifications</h2>
+    <p>Notifications are created on your phone from what your GLYPH reports. No push service is used.</p>
+  </section>
+
+  <section>
+    <h2>Contact</h2>
+    <p>Questions or requests: write to the developer contact shown on GLYPH's
+       Google Play page.</p>
+  </section>
+</main>
+</body>
+</html>

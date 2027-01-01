@@ -11,14 +11,14 @@ GLYPH units talk to each other over LoRa radio, and the phone app turns yours in
 
 <p>
   <a href="https://github.com/Mqr1oo/GLYPH/releases/latest"><img src="https://img.shields.io/github/v/release/Mqr1oo/GLYPH?sort=semver&style=for-the-badge&label=App&color=0A84FF" alt="Latest release"/></a>
-  <img src="https://img.shields.io/badge/Firmware-04.10.26-30D158?style=for-the-badge" alt="Firmware 04.10.26"/>
+  <img src="https://img.shields.io/badge/Firmware-02.01.27-30D158?style=for-the-badge" alt="Firmware 02.01.27"/>
   <img src="https://img.shields.io/badge/Android-7%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android"/>
   <img src="https://img.shields.io/badge/ESP32--S3-LoRa_SX1262-E7352C?style=for-the-badge&logo=espressif&logoColor=white" alt="ESP32-S3 with LoRa"/>
   <img src="https://img.shields.io/badge/Assembly-No_soldering-FF9F0A?style=for-the-badge" alt="No soldering"/>
 </p>
 
-**[⬇️ Download the app](https://github.com/Mqr1oo/GLYPH/releases/latest)** &nbsp;·&nbsp;
-**[🔒 Firmware](firmware/README.md)** &nbsp;·&nbsp;
+**[Source](source/)** | **[Download APK](https://github.com/Mqr1oo/GLYPH/releases/latest)** &nbsp;·&nbsp;
+**[Firmware](firmware/README.md)** &nbsp;·&nbsp;
 **[✨ What's new](CHANGELOG.md)** &nbsp;·&nbsp;
 **[🛠️ Build your own](#-build-your-own)**
 
@@ -27,6 +27,9 @@ GLYPH units talk to each other over LoRa radio, and the phone app turns yours in
 <img src="docs/images/device.jpg" width="88%" alt="A GLYPH unit: a blue 3D-printed handheld with an e-ink screen and an antenna"/>
 
 </div>
+
+**Meshtastic** | [Current firmware](https://mqr1oo.github.io/GLYPH_/flasher/) and [compatibility guide](source/README.md#meshtastic-compatibility).
+Use Android 1.3.2. Open it online once and relaunch after the update downloads. Confirm firmware **02.01.27** before installing via USB. No activation is needed on the current version.
 
 ---
 
@@ -46,7 +49,7 @@ setting of the device in one place.
 <td width="33%" valign="top">
 
 ### 💬 Message without signal
-Public chat with every GLYPH nearby, or a **secure team channel** encrypted with AES-256.
+Chat on the public LongFast channel, send a private message to a Meshtastic node, or share a group by QR code.
 Messages hop through other units (mesh), and you see when a teammate's unit has received yours.
 
 </td>
@@ -98,24 +101,22 @@ The GLYPH app for Android does the heavy lifting the small screen can't: maps, r
 long conversations and settings. It works fully offline once it is installed.
 
 <p align="center">
-  <img src="docs/images/app/route.jpg" width="24%" alt="Route planning from Bușteni to Cabana Babele on the detailed dark map"/>
-  <img src="docs/images/app/trails.jpg" width="24%" alt="Detailed dark map with hiking trails and peaks"/>
-  <img src="docs/images/app/comms.jpg" width="24%" alt="Encrypted team chat"/>
-  <img src="docs/images/app/status.jpg" width="24%" alt="Live readings from the device"/>
+  <img src="docs/images/app/gps.png" width="24%" alt="GNSS position and course"/>
+  <img src="docs/images/app/dm.png" width="24%" alt="Meshtastic private chat"/>
+  <img src="docs/images/app/files.png" width="24%" alt="Saved maps and files"/>
+  <img src="docs/images/app/settings.png" width="24%" alt="Settings"/>
 </p>
-<p align="center">
-  <img src="docs/images/app/control.jpg" width="24%" alt="Device settings, pairing and team channel"/>
-  <img src="docs/images/app/usb-install.jpg" width="24%" alt="Installing firmware over a USB-C cable"/>
-</p>
+
+Screenshots use simulated readings. [Offline grid](docs/images/app/map.png) · [Emergency panel](docs/images/app/sos.png)
 
 | Tab | What it does |
 |---|---|
-| 🗺️ **Routes** | A **detailed dark map of the whole world**: streets, hiking trails, forest tracks, peaks with their height, rivers and huts. Plan routes on foot, by bike or by car (they avoid ferries and stay on land), or draw your own. Send a route to GLYPH's **internal memory** with one tap, or to its memory card. |
+| 🗺️ **Map** | A **detailed dark map of the whole world**: streets, hiking trails, forest tracks, peaks with their height, rivers and huts. Plan routes on foot, by bike or by car (they avoid ferries and stay on land), or draw your own. Send a route to GLYPH's **internal memory** with one tap, or to its memory card. |
 | 📦 **Offline maps** | **Save area** keeps what you see on screen for use with no signal. **Save for this route** keeps a 2 km band along your route. Without signal you still get a world map with towns, forests and borders. |
-| 💬 **Comms** | Public and Secure chat, quick replies, search, and a delivery status on every message. |
-| 📊 **Status** | Time, satellites, temperature, humidity, position (tap to copy), recording state and a hardware health check. |
+| 💬 **Messages** | Public, Team, Group and Private. Select a Meshtastic node by ID and track each radio response. |
+| 📊 **Home** | Position, course, altitude, satellite count, estimated sunset, weather sensors and safety timer. |
 | 📁 **Files** | Tracks recorded by the phone and the device, KML import and export, and **books** you can send to GLYPH to read on the e-ink screen. |
-| ⚙️ **Control** | Name, language (11), radio band and time zone, encrypted pairing, team channel, power mode, alerts, range check, diagnostics and firmware updates. |
+| ⚙️ **Settings** | Name, language (11), radio band and time zone, encrypted pairing, team channel, power mode, alerts, range check, diagnostics and firmware updates. |
 
 The app connects over Bluetooth, keeps the link in the background, and shows your trip in a live
 notification. It has no account, no ads and no tracking. See the [privacy policy](PRIVACY.md).
@@ -153,9 +154,9 @@ notification. It has no account, no ads and no tracking. See the [privacy policy
   <img src="docs/images/how-it-works.svg" width="100%" alt="Your phone talks to your GLYPH over Bluetooth; GLYPH units talk to each other over LoRa and relay messages for one another; a teammate's phone connects to their GLYPH the same way"/>
 </p>
 
-- Messages travel over **LoRa**, a long-range, low-power radio. Range is **10 km and more with a clear line of sight**, less in forests and valleys.
+- Messages travel over **LoRa**. Terrain, coverage and radio settings affect delivery. SOS does not call emergency services.
 - Each message can be **relayed by up to 3 other units** (4 for an SOS), so the team stays in touch around ridges and buildings.
-- The **secure channel** uses AES-256-GCM. The team name is the key, and only units with the same team name can read the messages or place each other on the radar.
+- **Private** sends to a Meshtastic node ID. **Group** uses a shared Meshtastic channel key. **Team** is for GLYPH devices.
 - The phone link uses **Bluetooth with a pairing code**, encrypted, one phone at a time.
 
 ---
@@ -164,7 +165,7 @@ notification. It has no account, no ads and no tracking. See the [privacy policy
 
 1. **Get a GLYPH**: [build one](#-build-your-own) in about 30 minutes, or wait for the kit (see [Roadmap](#-roadmap)).
 2. **Install the app**: download `GLYPH-x.y.z.apk` from [Releases](https://github.com/Mqr1oo/GLYPH/releases/latest) and open it on your Android phone. Allow installs from your browser if Android asks.
-3. **Install the firmware**: the app's first screen does it over a **USB-C cable**, with no computer and no internet. Enter the **access code** that comes with your GLYPH.
+3. **Install the firmware**: the app's first screen does it over a **USB-C cable**, with no computer and no internet.
 4. **Pair**: tap the GLYPH logo in the app and enter the code shown on the device. A short tour shows you around.
 5. **Go outside.** From then on GLYPH updates itself over Wi-Fi, and the app updates itself too.
 
@@ -190,9 +191,6 @@ Every part connects with **Qwiic** plug-in cables. Nothing to solder.
 | **microSD card** (8–16 GB) | Tracks, messages and logs |
 
 The full parts list, print settings and the diagnostic are in [`hardware/`](hardware/README.md).
-The GLYPH firmware is installed from the app with the **access code that comes with every GLYPH**
-(the kit and the print files will be on MakerWorld).
-
 Parts cost about **160–190 €**. The case is printed in **PETG-CF** with **TPU** button caps,
 tuned for Bambu Lab printers with an AMS. Pick 868 MHz in Europe and 915 MHz in the Americas and Australia.
 
@@ -213,15 +211,13 @@ tuned for Bambu Lab printers with an AMS. Pick 868 MHz in Europe and 915 MHz in 
 
 | Folder | What it is |
 |---|---|
-| [`app/`](app/README.md) | 🔒 The Android app: download, features, permissions |
-| [`firmware/`](firmware/README.md) | 🔒 The firmware: how it is installed and updated, versions |
+| [`app/`](app/README.md) | The Android app: download, features, permissions |
+| [`firmware/`](firmware/README.md) | The firmware: how it is installed and updated, versions |
 | [`hardware/`](hardware/README.md) | Parts list, radio band, printing, assembly checks and the [build guide (PDF)](docs/GLYPH-build-guide.pdf) |
 | [`diagnostic/`](diagnostic/README.md) | ✅ Open-source sketch that tests every module after assembly |
 | [`docs/`](docs/guide.md) | The user guide, photos and screenshots |
 | [`CHANGELOG.md`](CHANGELOG.md) | What changed in each version |
 | [`PRIVACY.md`](PRIVACY.md) | The app's privacy policy |
-
-🔒 = closed source: the code lives in a private repository, the app is published in Releases.
 
 ---
 
@@ -240,16 +236,12 @@ tuned for Bambu Lab printers with an AMS. Pick 868 MHz in Europe and 915 MHz in 
 
 ---
 
-## 🔓 What's open
+## Open source
 
-GLYPH is a product in development, so the main code is not public. Here is what you get:
-
-| | What |
-|---|---|
-| ✅ **Free to download** | The Android app, in [Releases](https://github.com/Mqr1oo/GLYPH/releases) |
-| 🔑 **Comes with your GLYPH** | The firmware, installed from the app with the access code that comes with every GLYPH |
-| ✅ **Open source** | This documentation, the parts list, and the **GLYPH Diagnostic** sketch in [`diagnostic/`](diagnostic/README.md) that checks your modules after assembly (GPL-3.0) |
-| 🔒 **Closed source** | The GLYPH firmware and the app |
+[Source and build instructions](source/README.md) include [firmware](source/Arduino/),
+[Android](source/mobile/), [dashboard](source/dashboard/), [Wear OS](source/wear/)
+and [hardware](source/hardware/). No activation or account is required.
+Third-party components retain their own licenses.
 
 ---
 
@@ -260,7 +252,7 @@ GLYPH is a product in development, so the main code is not public. Here is what 
 
 ## 📄 License
 
-© 2026 Mqr1oo. All rights reserved. See [LICENSE](LICENSE).
+© 2026 Mqr1oo. GPL-3.0. See [LICENSE](LICENSE).
 
 <div align="center">
 <br/>

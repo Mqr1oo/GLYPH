@@ -31,5 +31,4 @@ When everything answers, install the GLYPH [firmware](../firmware/README.md) fro
 
 ## License
 
-GPL-3.0, see [LICENSE](LICENSE). This is the only open-source part of GLYPH; the GLYPH firmware and
-app are closed source.
+GPL-3.0, see [LICENSE](LICENSE).

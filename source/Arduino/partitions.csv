@@ -1,0 +1,26 @@
+# Flash layout for GLYPH, 4 MB.
+#
+# WHY THIS FILE EXISTS
+# --------------------
+# An update over Bluetooth writes into the app partition the device is NOT
+# running from, and switches to it only after the image validates. With a
+# single app partition there is no such place, esp_ota_get_next_update_partition()
+# returns nothing, and the device can only answer "NO OTA PARTITION" - no
+# matter how good the image or the connection is.
+#
+# The published build was made with a "Huge APP (3MB No OTA)" scheme, which is
+# exactly that case. Two 1.875 MB slots fit the ~1.5 MB application with room
+# to grow, and cost only the SPIFFS space the sketch does not use (tracks and
+# routes live on the SD card).
+#
+# Arduino picks this file up automatically because it sits next to GLYPH_.ino.
+# The change takes effect after ONE flash over USB; from then on updates over
+# Bluetooth work.
+#
+# Name,     Type, SubType,  Offset,   Size,      Flags
+nvs,        data, nvs,      0x9000,   0x5000,
+otadata,    data, ota,      0xe000,   0x2000,
+app0,       app,  ota_0,    0x10000,  0x1E0000,
+app1,       app,  ota_1,    0x1F0000, 0x1E0000,
+spiffs,     data, spiffs,   0x3D0000, 0x20000,
+coredump,   data, coredump, 0x3F0000, 0x10000,

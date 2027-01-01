@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "GLYPH")(type "KiCad")(uri "${KIPRJMOD}/glyph.kicad_sym")(options "")(descr "GLYPH board parts: CH221K, Ra-01SH"))
+)

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Debug builds only: the app with sample data, no GLYPH needed.
+             adb shell am start -n com.mqr1oo.glyph.watch/.DemoActivity (screen extra: team, messages...) -->
+        <activity
+            android:name=".DemoActivity"
+            android:exported="true"
+            android:label="GLYPH demo"
+            android:theme="@style/Theme.Glyph" />
+    </application>
+</manifest>

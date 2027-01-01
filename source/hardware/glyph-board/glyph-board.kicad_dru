@@ -1,0 +1,9 @@
+(version 1)
+(rule "SMA jack on the edge"
+	(condition "A.memberOfFootprint('J8')")
+	(constraint edge_clearance (min 0mm)))
+(rule "the barometer's own pads, 0.13 mm apart"
+	(condition "A.Type == 'Pad' && B.Type == 'Pad' && A.memberOfFootprint('U14') && B.memberOfFootprint('U14')")
+	(constraint clearance (min 0.1mm)))
+(rule "one spoke is enough"
+	(constraint min_resolved_spokes 1))

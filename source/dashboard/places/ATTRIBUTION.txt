@@ -1,0 +1,6 @@
+places.txt is made by tools/make-places.py from the GeoNames "cities500" dump:
+every populated place in the world with 500 people or more.
+
+Data (c) GeoNames, https://www.geonames.org
+Licensed under Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+Changes: fields reduced to names, position, country and region; sorted by population.

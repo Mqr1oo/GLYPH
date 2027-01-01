@@ -1,12 +1,9 @@
-# 🔒 GLYPH firmware
+# GLYPH firmware
 
 The software inside GLYPH: the LoRa radio and mesh, encryption, GPS, the e-ink interface, the
 memory card, Bluetooth and updates over Wi-Fi.
 
-> **The source code is private.** The firmware comes with your GLYPH: the app installs it with the
-> access code that comes with every GLYPH. See [LICENSE](../LICENSE).
-
-**Latest version: 04.10.26** (4 October 2026) · [What's new](../CHANGELOG.md)
+[Firmware 02.01.27](https://mqr1oo.github.io/GLYPH_/flasher/) | [Source](../source/Arduino/)
 
 ---
 
@@ -18,8 +15,7 @@ no computer and no internet needed.
 1. Plug GLYPH into your Android phone with a USB-C cable that carries data (some only charge).
 2. Open the app. The first screen installs the firmware; later it is under
    **Control › App › Install firmware over USB-C**.
-3. Enter the **access code** that came with your GLYPH. The app asks for it only once.
-4. Tap **Install** and allow USB access if Android asks. GLYPH restarts after about a minute.
+3. Tap **Install** and allow USB access if Android asks. GLYPH restarts after about a minute.
 
 GLYPH keeps its settings and Bluetooth pairing. Tick *Erase everything* for a factory reset.
 
