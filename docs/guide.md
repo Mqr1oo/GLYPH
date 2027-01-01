@@ -18,7 +18,7 @@ Everything you need to get from the box to the trail.
 
 1. **Install the app**: download `GLYPH-x.y.z.apk` from
    [Releases](https://github.com/Mqr1oo/GLYPH/releases/latest) and open it on your Android phone.
-   Launch online and reopen after the 1.3.2 update downloads. Check for firmware 02.01.27.
+   Launch online and reopen after the 1.3.2 update downloads. Check for firmware 02.01.27.2.
 2. **Install the firmware**: the app opens on the *Install firmware* screen. Plug GLYPH into the
    phone with a USB-C data cable and tap
    **Install**. GLYPH restarts after about a minute.
@@ -80,6 +80,19 @@ Before you go:
 Without signal you still see every saved place in detail, and a world map with towns, forests and
 borders everywhere else. Saved areas can be deleted in **Settings › App**.
 
+### On the e-paper display
+
+Open [the map converter](https://mqr1oo.github.io/GLYPH_/flasher/map.html) or open source/flasher/map.html locally. Select a small WGS84 GeoJSON export with highway or waterway properties on LineString or MultiLineString features. Copy map.glc (16 KiB maximum) to the card root before boot. This layer is independent of the phone’s map cache.
+
+North is up. Thin solid lines are roads, short dashes are paths and long dashes are waterways. SD indicates visible map lines. B changes zoom. FIT can show the whole area. Use 1KM or 200M to center on your position. X with NO GPS marks a previous fix with age in minutes. C opens the route list. Use B to select a KML, then C and B to select RETURN or FORWARD. No routing around hazards is performed. A+B records a track. The screen keeps up to 350 recent points while recording. Use a card to save KML.
+
+### Field tools
+
+- In Files → Tracks, Backtrack follows recorded points in reverse. Check for gaps before relying on a trail.
+- Settings → Field tools has three optional switches. Auto reserve moves from Normal to Eco after one minute at 20% or less while discharging outside SOS. Switch back manually. The battery estimate to 20% needs at least 30 minutes and a four-point drop in the same mode.
+- Last GPS on e-ink can show coordinates and UTC at controlled low-battery shutdown. Sudden power loss cannot refresh the panel.
+- The climate log writes climate.csv on the card about every five minutes during active use. View Trends in Files → SD card. A dew point spread of 2 °C or less is a rough warning based on air inside the case. It cannot detect water on a surface.
+
 ## Recording a track
 
 Press **A + B** on GLYPH, or use **Settings › On GLYPH** in the app. GLYPH records your track to the memory card as
@@ -100,14 +113,13 @@ Hold **B + C** on GLYPH or tap **SOS** and then **Broadcast SOS** in the app. Ch
 | Mode | Bluetooth | GPS | LoRa | Battery* |
 |---|---|---|---|---|
 | **Normal** | On | Full power | On | ~32 h |
-| **Eco** | Off | Power save | On | ~40 h |
-| **Stealth** | Off | Power save | Off | ~6 days |
+| **Eco** | On while awake | Power save | On | Retest needed |
+| **Stealth** | On while awake | No live updates | Off | Retest needed |
 | **Deep sleep** (A + C) | Off | Off | Off | ~70 days |
 
-<sub>* Estimates with a 3400 mAh 18650 cell.</sub>
+<sub>* Historical estimates for a 3400 mAh 18650 cell. Current firmware has not been endurance tested.</sub>
 
-Change the mode in **Settings › Team and power** or on the device. In Eco and Stealth, Bluetooth is off:
-switch back to Normal to use the app.
+Change the mode in **Settings › Team and power** or on the device. Eco keeps the connection while awake. Standby can suspend Bluetooth. Stealth stops LoRa and live GNSS readings. Bluetooth may remain connected.
 
 ## Updates
 

@@ -62,7 +62,7 @@ inline bool glcValidate(const uint8_t *buf, size_t len, GlcBox &box, int &lines,
         if (at + GLC_LINE_BYTES > len) return false;
         const int count = glcU16(buf + at + 3);
         at += GLC_LINE_BYTES;
-        if ((size_t)count * 4 > len - at) return false;
+        if (count < 2 || (size_t)count * 4 > len - at) return false;
         at += (size_t)count * 4;
         points += count;
     }

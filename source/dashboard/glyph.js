@@ -462,6 +462,8 @@ function handleIncomingData(event) {
         return;
     }
     if (val.startsWith("SYS_SATS:")) { document.getElementById('val-sats').innerText = val.split(":")[1]; return; }
+    if (val.startsWith("SYS_FIELD:")) { receiveField(val.slice(10)); return; }
+    if (val === 'SYS_ENV_NONE') { clearClimate(); return; }
     if (val.startsWith("SYS_ENV:")) {
         let parts = val.split("SYS_ENV:")[1].split(",");
         if(parts.length >= 2) {
@@ -958,13 +960,13 @@ function confirmPwr(mode) {
 
     if (mode === 'NORMAL') {
         modeCode = 0;
-        text = "Are you sure you want to switch to <b>NORMAL</b> mode?<br><br>Full performance enabled (GPS updates every 1s, Radio TX/RX active).";
+        text = "GPS every second. LoRa messaging stays on.";
     } else if (mode === 'ECO') {
         modeCode = 1;
-        text = "Are you sure you want to switch to <b>ECO</b> mode?<br><br>Saves battery. GPS updates every 10s, lower CPU speed.<br><br><span style='color: var(--danger); font-weight: bold;'>Warning: Bluetooth connection will be disconnected!</span>";
+        text = "GPS every 10 seconds. LoRa messaging stays on.";
     } else if (mode === 'STEALTH') {
         modeCode = 2;
-        text = "Are you sure you want to switch to <b>STEALTH</b> mode?<br><br>ALL TRANSMISSIONS OFF. You will not receive or transmit messages.<br><br><span style='color: var(--danger); font-weight: bold;'>Warning: Bluetooth connection will be disconnected!</span>";
+        text = "LoRa messages stop in both directions. A safety timer can turn the radio back on.";
     }
 
     showConfirm(title, text, () => { setPwr(mode, modeCode); });
@@ -977,17 +979,8 @@ async function setPwr(modeName, modeCode) {
         document.getElementById('pwr-stealth').classList.remove('active');
         document.getElementById('pwr-' + modeName.toLowerCase()).classList.add('active');
 
-        if (modeCode === 1 || modeCode === 2) {
-            setTimeout(() => {
-                if(bleDevice && bleDevice.gatt.connected) {
-                    bleDevice.gatt.disconnect();
-                } else {
-                    onDisconnected();
-                }
-            }, 500);
-        } else {
-            setTimeout(() => { showAlert("Success", `${modeName} mode activated!`); }, 300);
-        }
+        showToast(modeName+' requested');
+        if (deviceCaps.has('field')) sendCmd('CMD_STATE',{quiet:true});
     }
 }
 
@@ -2247,14 +2240,20 @@ function clearLiveTrack() {
     liveTrack = null;
 }
 
-function addLiveTrackPoint(lat, lon) {
+function addLiveTrackPoint(lat, lon, newLine=false) {
     if (!map) return;                       // tab-ul hartii inca nedeschis
     if (!liveTrack) {
         liveTrack = L.polyline([], {
             color: '#35D07F', weight: 5, opacity: .95, lineJoin: 'round'
         }).addTo(map);
     }
-    liveTrack.addLatLng([lat, lon]);
+    if (newLine && liveTrack.getLatLngs().length) {
+        const parts = liveTrack.getLatLngs();
+        liveTrack.setLatLngs([...(Array.isArray(parts[0]) ? parts : [parts]), [[lat,lon]]]);
+    } else {
+        const parts = liveTrack.getLatLngs();
+        liveTrack.addLatLng([lat,lon], Array.isArray(parts[0]) ? parts.at(-1) : parts);
+    }
     renderDistance();
 }
 
@@ -2321,7 +2320,7 @@ function showGlyphRoute(file, pts) {
 function drawGlyphRoute() {
     if (!map || !glyphRoutePts) return;
     if (glyphRouteLayer) map.removeLayer(glyphRouteLayer);
-    glyphRouteLayer = L.polyline(glyphRoutePts, {
+    glyphRouteLayer = L.polyline(trackLines(glyphRoutePts,false), {
         color: '#5E5CE6', weight: 5, opacity: .85, lineJoin: 'round', interactive: false
     }).addTo(map);
     glyphRouteLayer.bringToBack();
@@ -2942,6 +2941,11 @@ function parseAndDrawKML(xmlString) {
         if (!nodes.length) { showToast('No coordinates in that file', 'error'); return; }
 
         clearMap(true);
+        if (nodes.length>1) {
+            drawImportedTrack(trackLines(kmlLatLons(xmlString), false));
+            showToast('Separate tracks · view only');
+            return;
+        }
         const points = nodes[0].textContent.trim().split(/\s+/);
         points.forEach((p, i) => {
             const parts = p.split(',');
@@ -3054,7 +3058,11 @@ function haversineKm(a, b) {
 
 function sessionDistanceKm(points) {
     let total = 0;
-    for (let i = 1; i < points.length; i++) total += haversineKm(points[i - 1], points[i]);
+    for (let i = 1; i < points.length; i++) {
+        const a=points[i-1], b=points[i];
+        if (b[3] || (a[2] && b[2] && trailBreak(a,b))) continue;
+        total += haversineKm(a,b);
+    }
     return total;
 }
 
@@ -3077,7 +3085,15 @@ async function stopSession() {
     activeSession.endedAt = Date.now();
     const n = activeSession.points.length;
     if (n >= 2) {
-        try { await dbPut('sessions', activeSession); } catch (e) {}
+        try { await dbPut('sessions', activeSession); }
+        catch (e) {
+            unsavedTrail = activeSession;
+            activeSession = null;
+            renderRecBanner();
+            showAlert('Track not saved','Phone storage failed. Use Retrace recording now or check the SD card.');
+            updateReturnButtons();
+            return;
+        }
         showToast('Track saved — ' + n + ' points, '
                   + sessionDistanceKm(activeSession.points).toFixed(2) + ' km', 'success');
     } else {
@@ -3085,6 +3101,7 @@ async function stopSession() {
         showToast('Recording stopped (no track)', 'warning');
     }
     activeSession = null;
+    updateReturnButtons();
     pendingWrites = 0;
     renderRecBanner();
     if (typeof renderDistance === 'function') renderDistance();
@@ -3093,14 +3110,17 @@ async function stopSession() {
 
 // Chemata pentru fiecare pozitie noua venita de la aparat.
 function feedSession(lat, lon) {
-    if (!activeSession) return;
+    if (!activeSession || lastReading?.accuracy>35) return;
     const pts = activeSession.points;
     const last = pts[pts.length - 1];
     // Aparatul repeta aceeasi pozitie cat timp sta pe loc: fara pragul asta
     // am strange mii de puncte identice si distanta ar creste din zgomotul GPS.
     if (last && haversineKm(last, [lat, lon]) * 1000 < 4) return;
-    pts.push([lat, lon, Date.now()]);
-    addLiveTrackPoint(lat, lon);
+    const point = [lat,lon,Date.now()];
+    if (last && trailBreak(last, point)) point[3]=true;
+    pts.push(point);
+    updateReturnButtons();
+    addLiveTrackPoint(lat, lon, point[3]);
     renderRecBanner();
 
     if (++pendingWrites >= 5) {
@@ -3175,6 +3195,7 @@ async function renderSessions() {
               <div class="file-name">${escapeHtml(d.toLocaleDateString())} ${hhmm}</div>
               <div class="file-sub">${s.points.length} pts · ${dist} km · ${fmtDuration((s.endedAt||s.startedAt) - s.startedAt)}</div>
             </div>
+            <button class="mini trail-mini" onclick="startReturn('${s.id}')">Backtrack</button>
             <button class="mini" onclick="openSession('${s.id}')">MAP</button>
             <button class="mini" onclick="exportSession('${s.id}')">KML</button>
             <button class="mini danger" onclick="deleteSession('${s.id}')">DEL</button>
@@ -3192,13 +3213,14 @@ async function openSession(id) {
     if (!s || s.points.length < 1) { showToast('Empty track', 'warning'); return; }
     switchTab('tab-map');
     setTimeout(() => {
-        drawImportedTrack(s.points.map(p => [p[0], p[1]]));
+        drawImportedTrack(trackLines(s.points));
         showToast('Track loaded on the map', 'success');
     }, 350);
 }
 
 function sessionToKML(s) {
-    const coords = s.points.map(p => p[1] + ',' + p[0] + ',0').join(' ');
+    const coords = trackLines(s.points).map(line=>line.map(p=>p[1]+','+p[0]+',0').join(' '))
+        .join('</coordinates></LineString></Placemark><Placemark><LineString><coordinates>');
     const name = 'GLYPH ' + new Date(s.startedAt).toISOString().slice(0, 16).replace('T', ' ');
     return '<?xml version="1.0" encoding="UTF-8"?>\n'
         + '<kml xmlns="http://www.opengis.net/kml/2.2">\n  <Document>\n'
@@ -3318,7 +3340,8 @@ function renderSDList() {
               <div class="file-name">${escapeHtml(sdTitle(f.name))}</div>
               <div class="file-sub">${escapeHtml(sub)}</div>
             </div>
-            ${isKml ? `<button class="mini" data-act="map">Map</button>` : ''}
+            ${isKml ? `<button class="mini trail-mini" data-act="back">Backtrack</button><button class="mini" data-act="map">Map</button>` : ''}
+            ${f.name==='climate.csv' ? '<button class="mini trail-mini" data-act="climate">Trends</button>' : ''}
             ${isBook ? '' : `<button class="mini" data-act="save">Save</button>`}
             <button class="mini danger" data-act="rm" aria-label="Delete">Delete</button>
           </div>`;
@@ -3332,6 +3355,7 @@ document.getElementById('sd-list').addEventListener('click', (e) => {
     if (!btn || !row) return;
     const f = sdFiles[parseInt(row.dataset.i, 10)];
     if (!f) return;
+    if (['back','climate'].includes(btn.dataset.act)) pullFile(f.name,btn.dataset.act);
     if (btn.dataset.act === 'map')  pullFile(f.name, 'map');
     if (btn.dataset.act === 'save') pullFile(f.name, 'save');
     if (btn.dataset.act === 'rm')   confirmRemove(f.name);
@@ -3476,7 +3500,10 @@ function finishDownload() {
     dl = null;
     document.getElementById('dl-bar').classList.add('hidden');
 
+    if (action === 'back') { startReturn(null,kmlLatLons(text)); return; }
+    if (action === 'climate') { showClimateLog(text); return; }
     if (action === 'gapfill') {
+        if (!activeSession) return;
         adoptDeviceTrack(text);
         logEvent('file', 'gap filled from ' + name);
         return;
@@ -5052,13 +5079,17 @@ function kmlLatLons(kmlText) {
     const doc = new DOMParser().parseFromString(kmlText, 'text/xml');
     const nodes = doc.getElementsByTagName('coordinates');
     for (const node of nodes) {
+        let first = true;
         for (const tok of (node.textContent || '').trim().split(/\s+/)) {
             const p = tok.split(',');
             if (p.length < 2) continue;
             const lon = parseFloat(p[0]), lat = parseFloat(p[1]);
             if (isNaN(lat) || isNaN(lon) || (lat === 0 && lon === 0)) continue;
             if (Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
-            pts.push([lat, lon]);
+            const point = [lat,lon];
+            if (first && pts.length) point[3] = true;
+            pts.push(point);
+            first = false;
         }
     }
     return pts;
@@ -5071,11 +5102,11 @@ function adoptDeviceTrack(kmlText) {
     const before = activeSession.points.length;
     const t0 = activeSession.startedAt, span = Math.max(1, Date.now() - t0);
     activeSession.points = pts.map((p, i) =>
-        [p[0], p[1], t0 + Math.round(span * i / (pts.length - 1))]);
+        [p[0], p[1], t0 + Math.round(span * i / (pts.length - 1)), !!p[3]]);
 
     // Redraw from scratch: the live line still has the straight jump in it.
     clearLiveTrack();
-    for (const p of activeSession.points) addLiveTrackPoint(p[0], p[1]);
+    for (const p of activeSession.points) addLiveTrackPoint(p[0], p[1],p[3]);
     dbPut('sessions', activeSession).catch(() => {});
     renderRecBanner();
 

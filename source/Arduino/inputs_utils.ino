@@ -83,6 +83,7 @@ bool processVirtualCommand(String cmd) {
 
     if (cmd.startsWith("CMD_MTNET:"))  { mtSetNet(cmd.substring(10) == "1");           return true; }
     if (cmd.startsWith("CMD_MTPOS:"))  { mtSetShare(cmd.substring(10) == "1");         return true; }
+    if (fieldCommand(cmd)) return true;
     if (handleMedicalCommand(cmd) || handleGroupCommand(cmd) || handleSafetyCommand(cmd)) return true;
     if (mtPhoneText(cmd)) return true;
     if (cmd == "CMD_NODES")          { mtSendNodes();                                return true; }
@@ -125,7 +126,7 @@ bool processVirtualCommand(String cmd) {
         // no repeater mode to offer.
         // routeclear: CMD_ROUTE_CLEAR, SYS_ROUTE names its file (sent with or
         // without a fix), and CMD_GET takes "mem:<name>" for the route in memory.
-        notifyPhone("SYS_CAPS:books|rm|routefit|setup|cfg|clock|pair|trip|hold|routemem|terrain|routeclear|mt|med|mtnet|grp|safe|addr|txref"); delay(BLE_NOTIFY_GAP_MS);
+        notifyPhone("SYS_CAPS:books|rm|routefit|setup|cfg|clock|pair|trip|hold|routemem|terrain|routeclear|mt|med|mtnet|grp|safe|addr|txref|field"); delay(BLE_NOTIFY_GAP_MS);
 
         // The file the device is writing the track into. The phone needs the
         // name to fetch the stretch it missed while the link was down: its own
@@ -138,6 +139,7 @@ bool processVirtualCommand(String cmd) {
         delay(BLE_NOTIFY_GAP_MS);
         // The wizard page, the settings and pairing; then the end marker, so
         // the app knows the whole answer arrived.
+        sendField(); delay(BLE_NOTIFY_GAP_MS);
         sendSetupStage();      delay(BLE_NOTIFY_GAP_MS);
         sendCfg();             delay(BLE_NOTIFY_GAP_MS);
         sendPairState();       delay(BLE_NOTIFY_GAP_MS);
@@ -394,6 +396,8 @@ void handleButtons() {
                 notifyPhone(isRecording ? "SYS_REC:1" : "SYS_REC:0");
                 if(isRecording) {
                     recStartedMs = millis();
+                    trackSampleAt = 0;
+                    trackGap = sdGapPending = false;
                     breadcrumbIdx = 0;
                     sessionTotalDistance = 0.0; 
                     lastLoggedLat = 0.0; 
@@ -584,7 +588,10 @@ void handleButtons() {
             pingActivity(); 
         }
         if (pB) {
-            if (kmlSelectionIndex == 0) {
+            if (kmlSelectionIndex == 1 && (kmlFiles[1] == "[ RETURN ]" || kmlFiles[1] == "[ FORWARD ]")) {
+                flipRoute();
+            } else if (kmlSelectionIndex == 0) {
+                returningRoute = false;
                 currentKmlOverlay = "";
                 kmlCacheValid = false;
                 prefs.remove("kml");

@@ -13,6 +13,7 @@
 #include "mbedtls/md.h"    
 #include "mbedtls/base64.h"
 #include "glyph_map_core.h"
+#include "glyph_field_core.h"
 
 #include <BLEDevice.h>
 #include <BLEServer.h>
@@ -45,7 +46,7 @@
 // aplicatia compara acest numar cu cel de pe site ca sa spuna daca aparatul a
 // ramas in urma. Doua compilari diferite sub acelasi numar inseamna ca ti se
 // spune "up to date" cand nu esti. flasher/publish.py refuza sa publice asa.
-const String OS_VERSION = "02.01.27";
+const String OS_VERSION = "02.01.27.2";
 
 #define PIN_BAT_ADC        1   
 #define BTN_PIN            0   
@@ -130,6 +131,11 @@ RTC_DATA_ATTR double sessionTotalDistance = 0.0;
 // redraws it only when the marker would move on the glass.
 double mapDrawnLat = 0, mapDrawnLon = 0, mapDrawnScale = 0;
 unsigned long mapDrawnAt = 0;
+bool mapHadFix = false, mapHasLast = false;
+double mapLastLat = 0, mapLastLon = 0;
+uint32_t mapLastAt = 0;
+RTC_DATA_ATTR uint8_t trailBreak[(MAX_BREADCRUMBS+7)/8] = {};
+bool sdGapPending = false;
 unsigned long recStartedMs = 0;       // millis() when the recording started
 // The phone asked GLYPH to stay awake while it is linked (CMD_HOLD:1), to
 // keep its notifications coming. Cleared when the link ends.
@@ -152,6 +158,21 @@ RTC_DATA_ATTR uint8_t gpsMonth = 0, gpsDay = 0, gpsHour = 0, gpsMinute = 0, gpsS
 float kmlCacheMinLat = 90, kmlCacheMaxLat = -90, kmlCacheMinLon = 180, kmlCacheMaxLon = -180;
 float kmlCacheDistance = 0.0;
 bool kmlCacheValid = false;
+bool returningRoute = false, routeBreaks = false;
+bool autoReserve = false, showLastFix = false, climateLog = false;
+bool reserveLatched = false;
+volatile bool fieldTimeOk = false;
+int kmlCachePointCount = 0;
+int logState = 0;
+uint32_t trackSampleAt = 0;
+bool trackGap = false;
+volatile uint32_t envAt = 0;
+char fieldFix[52] = "";
+FieldDrain fieldDrain;
+void fieldTick();
+void sendField();
+bool fieldCommand(const String &cmd);
+void flipRoute();
 String kmlCacheFor = "";   // the overlay the cache was built from
 
 const String KML_CLOSING = "    </coordinates></LineString></Placemark>\n  </Document>\n</kml>\n";
@@ -400,8 +421,9 @@ void forgetBookmark(const String &name);
 bool routeProgress(double lat, double lon, double &offKm, double &leftKm);
 int routeNearestIndex(double lat, double lon, double &distKm);
 void forgetTerrain(bool removeFile);
+bool sdMapBounds(double &south, double &west, double &north, double &east);
 bool drawTerrain(double centerLat, double centerLon, double scale, double cosLat,
-                 int cx, int cy, int w, int h);
+                 int cx, int cy, int w, int h, bool roads);
 void drawKMLOverlay(double centerLat, double centerLon, float scale,
                     float cosLat, int cx, int cy, int walkedTo, int w, int h);
 void loadKMLCache();
@@ -548,6 +570,9 @@ void setup() {
     }
 
     prefs.begin("glyph_os", false); 
+    autoReserve = prefs.getBool("reserve",false);
+    climateLog = prefs.getBool("climate",false);
+    showLastFix = prefs.getBool("lastFix",false);
     mtBegin();              // reads its settings, so after prefs.begin()
     groupBegin();
     safetyBegin();
@@ -790,12 +815,21 @@ void loop() {
             } 
         }
 
+        const bool gpsLive = liveGnssFix();
+        if (currentState == PAGE_MAP && (mapHadFix != (gpsLive || simActive) ||
+            (!gpsLive && !simActive && mapHasLast && millis()-mapDrawnAt >= 60000UL)))
+            requestUIUpdate = true;
+
         if (new_gps_data || simActive) {
             new_gps_data = false;
 
             double gLat, gLon; float gAlt;
             getGpsPosition(gLat, gLon, gAlt);
-            logGPS(gLat, gLon, gAlt);
+            if (gpsLive && lastAccuracy <= GPS_MAX_ACCURACY_M) {
+                mapLastLat = gLat; mapLastLon = gLon;
+                mapLastAt = lastGnssSampleMs; mapHasLast = true;
+            }
+            if (gpsLive || simActive) logGPS(gLat, gLon, gAlt);
 
             // Only pages that show the position redraw when it moves. Every
             // e-paper refresh costs power, and a menu or a book page looked
@@ -835,6 +869,7 @@ void loop() {
         }
         sampleBattery();
         checkBatteryCutoff();
+        fieldTick();
 
         static unsigned long lastSosDraw = 0;
         if (sosArmed() && !sosActive() && millis() - lastSosDraw > 15000UL) {

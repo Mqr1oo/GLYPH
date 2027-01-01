@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ro">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>GLYPH · Hartă e-paper</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:clamp(18px,5vw,48px);max-width:680px;background:#080e20;color:#fff;font:16px/1.5 system-ui}
+header{color:#9cb7ff;letter-spacing:.15em;font-weight:700;font-size:13px}h1{font-size:clamp(26px,6vw,38px);letter-spacing:-.04em;margin:10px 0}
+p,details{color:#bfcae4}summary{cursor:pointer;color:#aec6ff}input,button{display:block;width:100%;font:inherit;border:1px solid #405282;padding:14px;border-radius:14px;background:#131f40;color:white}
+button{background:#375ad8;font-weight:700;cursor:pointer}button:disabled{background:#1b2849;color:#9daaca;cursor:auto}
+canvas{display:block;width:100%;background:#fafbf6;border-radius:10px;margin:22px 0 8px}small{color:#b4c6f4}output{display:block;margin:14px 0;font-weight:600}details{margin-top:20px}
+</style>
+<header>GLYPH &nbsp; / &nbsp; MICROSD</header>
+<h1>Hartă pentru e-paper</h1>
+<p>Alege o zonă mică în format GeoJSON. Fișierul rămâne pe dispozitivul tău.</p>
+<input aria-label="Fișier GeoJSON" type="file" accept=".json,.geojson">
+<canvas width="660" height="366" aria-label="Previzualizare orientativă cu nordul în sus"></canvas>
+<small>━━ Drum &nbsp; ┄ Potecă &nbsp; ╌╌ Apă &nbsp; · &nbsp; N ↑</small>
+<output aria-live="polite">Limită pe GLYPH · 16 KiB</output>
+<button disabled>Descarcă map.glc</button>
+<p>Copiază <b>map.glc</b> la rădăcina cardului. Pornește GLYPH cu cardul introdus și deschide harta. B schimbă scara.</p>
+<details><summary>ⓘ Ce date pot folosi?</summary>
+<p>Folosește un export local GeoJSON WGS84 cu linii LineString sau MultiLineString și proprietăți highway sau waterway. Căile path, steps, footway, bridleway, cycleway și track apar ca poteci. Restul liniilor highway apar ca drumuri. Fără clădiri, puncte sau etichete.</p>
+<p>Dacă depășești 16 KiB, exportă o zonă mai mică. Verifică sursa și data hărții. Liniile nu indică accesul sau starea drumului. Pentru a refolosi convertorul offline, salvează pagina HTML.</p></details>
+<script>
+const input=document.querySelector('input'), button=document.querySelector('button'), output=document.querySelector('output');
+const ctx=document.querySelector('canvas').getContext('2d');
+let data;
+function convert(obj){
+ const features=obj.type==='FeatureCollection'?obj.features:[obj];
+ let west=180,east=-180,south=90,north=-90,size=22;
+ const lines=[];
+ for(const f of features){
+  const g=f.geometry,p=f.properties||{};
+  if(!g||(!p.highway&&!p.waterway))continue;
+  const type=p.waterway?3:['track','path','footway','steps','bridleway','cycleway'].includes(p.highway)?2:1;
+  for(const pts of g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[]){
+   if(!Array.isArray(pts)||pts.length<2)throw Error('Linie incompletă.');
+   size+=5+4*pts.length;
+   if(size>16384)throw Error('Peste 16 KiB. Exportă o zonă mai mică.');
+   for(const [x,y] of pts){
+    if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>180||Math.abs(y)>90)throw Error('Coordonate GPS invalide.');
+    west=Math.min(x,west);east=Math.max(x,east);south=Math.min(y,south);north=Math.max(y,north);
+   }
+   lines.push({type,pts});
+  }
+ }
+ if(!lines.length)throw Error('Lipsesc liniile highway sau waterway.');
+ if(east-west>2||north-south>2)throw Error('Alege o zonă locală.');
+ const pad=(v,d,m)=>Math.fround(Math.min(m,Math.max(-m,v+d)));
+ west=pad(west,-.00002,180);east=pad(east,.00002,180);south=pad(south,-.00002,90);north=pad(north,.00002,90);
+ const buf=new ArrayBuffer(size),v=new DataView(buf);
+ v.setUint32(0,0x474c4331);
+ [south,west,north,east].forEach((a,i)=>v.setFloat32(4+i*4,a,true));
+ v.setUint16(20,lines.length,true);
+ let at=22;
+ const cos=Math.cos((north+south)*Math.PI/360),scale=Math.min(620/((east-west)*cos),326/(north-south));
+ ctx.lineWidth=2;
+ for(const {type,pts} of lines){
+  v.setUint8(at,type);v.setUint16(at+3,pts.length,true);at+=5;
+  ctx.beginPath();ctx.setLineDash([[],[],[6,4],[14,4]][type]);
+  for(const [x,y] of pts){
+   v.setUint16(at,Math.round((x-west)*65535/(east-west)),true);
+   v.setUint16(at+2,Math.round((y-south)*65535/(north-south)),true);at+=4;
+   ctx.lineTo(330+(x-(east+west)/2)*scale*cos,183-(y-(south+north)/2)*scale);
+  }
+  ctx.stroke();
+ }
+ output.textContent=lines.length+' linii · '+size+' / 16 384 B';
+ return buf;
+}
+input.onchange=async()=>{
+ button.disabled=true;data=null;ctx.clearRect(0,0,660,366);
+ const f=input.files[0];if(!f)return;
+ input.disabled=true;
+ try{
+  if(f.size>8000000)throw Error('Fișier prea mare. Alege o zonă mai mică.');
+  data=convert(JSON.parse(await f.text()));button.disabled=false;
+ }catch(e){output.textContent=e.name==='Error'?e.message:'Verifică formatul GeoJSON.'}
+ finally{input.disabled=false}
+};
+button.onclick=()=>{
+ if(!data)return;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download='map.glc';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+</script>
+</html>

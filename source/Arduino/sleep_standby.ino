@@ -29,10 +29,28 @@ void stopRecordingSafely() {
 
 void enterDeepSleep8Min(bool showUI) {
     // Out of battery: the medical card, if there is one, is the last thing drawn.
-    medCardOnScreen = battEmptyOnScreen && medicalFilled();
+    const bool location = battEmptyOnScreen && showLastFix && fieldFix[0];
+    medCardOnScreen = battEmptyOnScreen && (medicalFilled() || location);
     if (showUI && medCardOnScreen) {
         display.setRotation(currentScreenRotation);
-        renderMedical();
+        if (medicalFilled()) {
+            renderMedical();
+        } else {
+            display.fillScreen(GxEPD_WHITE);
+            u8g2Fonts.setForegroundColor(GxEPD_BLACK);
+            u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
+            u8g2Fonts.setFont(u8g2_font_helvB12_tf);
+            u8g2Fonts.setCursor(8,24);
+            u8g2Fonts.print("LAST GPS / BAT LOW");
+            String fix(fieldFix);
+            int split = fix.indexOf(' ',5);
+            u8g2Fonts.setFont(u8g2_font_helvB12_tf);
+            u8g2Fonts.setCursor(8,60);
+            u8g2Fonts.print(fix.substring(5,split));
+            u8g2Fonts.setFont(u8g2_font_6x12_tf);
+            u8g2Fonts.setCursor(8,88);
+            u8g2Fonts.print(fix.substring(split+1) + " UTC");
+        }
         display.update();
     } else if (showUI) {
     
@@ -288,6 +306,7 @@ void evaluateSleep() {
                 lastStandbyBatt = millis();
                 sampleBattery();
                 checkBatteryCutoff();
+                fieldTick();
             }
 
 

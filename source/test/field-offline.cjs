@@ -256,7 +256,42 @@ const server = http
         closeGroup();
         switchTab("tab-control");
       });
+      await p.evaluate(() => {
+        rx("SYS_CAPS:mt|med|mtnet|grp|safe|addr|txref|field");
+        rx("SYS_FIELD:0|0|0|210|0|3.91|0|0|0|0");
+        rx("SYS_ENV:17,97");
+      });
+      assert(await p.isVisible("#card-field"));
+      assert(await p.evaluate(()=>document.querySelector(".t-hum").classList.contains("damp")));
       await snap("settings");
+      assert((await p.textContent("#hint-reserve")).includes("3h 30m"));
+      await p.click("#sw-lastFix");
+      assert(await p.isVisible("#confirm-btn"));
+      assert(!(await p.evaluate(()=>lines.includes("CMD_FIELD:lastFix|1"))));
+      await p.click("#confirm-btn");
+      await p.waitForFunction(()=>lines.includes("CMD_FIELD:lastFix|1"));
+      assert(!(await p.isChecked("#sw-lastFix")));
+      await p.evaluate(()=>rx("SYS_FIELD:0|1|0|210|0|3.91|0|0|1|0"));
+      assert(await p.isChecked("#sw-lastFix"));
+      await p.click("#sw-climate");
+      await p.waitForFunction(()=>lines.includes("CMD_FIELD:climate|1"));
+      await p.evaluate(()=>rx("SYS_FIELD:0|1|1|210|-1|3.91|0|0|1|0"));
+      assert((await p.textContent("#hint-climate")).includes("Insert SD"));
+      await p.click("#sw-reserve");
+      await p.waitForFunction(()=>lines.includes("CMD_FIELD:reserve|1"));
+      await p.evaluate(()=>rx("SYS_FIELD:1|1|1|-1|1|3.51|0|0|1|1"));
+      assert(await p.isChecked("#sw-reserve"));
+      await p.evaluate(async () => {
+        await setPwr("ECO",1);
+        devRoute={name:"Test",file:"route.kml"};
+        updateReturnButtons();
+        toggleBoardTrail();
+        fieldEl('confirm-btn').click();
+      });
+      await p.waitForFunction(()=>lines.includes("CMD_FIELD:return|1"));
+      await p.evaluate(()=>{rx("SYS_FIELD:1|1|1|-1|1|3.5|1|0|1|1");devRoute=null;});
+      await p.waitForTimeout(600);
+      assert(await p.evaluate(()=>isConnected && fieldState.back === 1 && lines.includes("CMD_PWR:1")));
       await p.fill("#settings-search", "medical");
       assert(await p.isVisible("#card-medical"));
       await p.fill("#settings-search", "");
@@ -283,7 +318,43 @@ const server = http
       assert(await p.isVisible("#grid-info"));
       assert(await p.evaluate(() => getComputedStyle(fieldEl("map-grid")).backgroundImage.includes("gradient")));
       await p.evaluate(async () => {
+        const points=[[45.81,25.68,1],[45.817,25.679,150000],[45.818,25.679,160000],[45.819321,25.679103,170000]];
+        if (returnLegs(points).length !== 2) throw Error("gap");
+        await dbPut("sessions",{id:"S111",points,startedAt:Date.now()-170000,endedAt:Date.now()});
+        setFilesView("phone");
+        switchTab("tab-files");
+        await renderSessions();
+      });
+      await snap("tracks");
+      await p.evaluate(() => {
+        const data = Array.from({length:48},(_,i) => {
+          const margin = 4+3*Math.sin(i/5);
+          return ["02-01-2027","12:00",300*i,18,80,18-margin,margin,3.8,80-i,0,0].join(",");
+        });
+        showClimateLog(data.join("\n"));
+      });
+      assert.equal(await p.locator(".climate-plot rect").count(),96);
+      await snap("climate");
+      await p.keyboard.press("Escape");
+      await p.click(".trail-mini");
+      await p.click("#confirm-btn");
+      await p.waitForTimeout(600);
+      assert(await p.isVisible("#return-panel"));
+      assert((await p.textContent("#return-label")).includes("gap"));
+      await snap("return");
+      await p.evaluate(async () => {
+        if ((await findSession('S111')).points[0][0] !== 45.81) throw Error('track changed');
+        rx("SYS_GPS:45.81865,25.67905");
+        if (returnTrip.off || !fieldEl("return-distance").textContent.includes("left")) throw Error("between samples");
+        const multipart=kmlLatLons("<kml><coordinates>25,45 25.0001,45</coordinates><coordinates>25.0002,45 25.0003,45</coordinates></kml>");
+        if (returnLegs(multipart).length!==2 || !sessionToKML({startedAt:1,points:multipart}).includes("</Placemark><Placemark>")) throw Error("KML segments");
+        rx("SYS_GPS:45.86,25.70");
+        if (!fieldEl('return-distance').textContent.includes('away')) throw Error('off trail');
         rx("SYS_GPS:NO FIX");
+        if (fieldEl('return-distance').textContent !== 'GPS needed') throw Error('return without fix');
+        endReturn();
+        rx("SYS_ENV_NONE");
+        if (fieldEl("dew").textContent!=="No reading") throw Error("stale climate");
         if (!fieldEl("course-needle").classList.contains("hidden") || !fieldEl("sky-row").classList.contains("hidden")) throw Error("stale GNSS");
         if (!fieldEl("rescue-pos").textContent.includes("Last known"))
           throw Error("stale fix");

@@ -10,6 +10,7 @@
 #include "arduino_shim.h"
 typedef uint32_t TickType_t;      // FreeRTOS, pentru glyph_config.h
 #include "../Arduino/glyph_config.h"
+#include "../Arduino/glyph_field_core.h"
 
 #include <cassert>
 #include <iostream>
@@ -606,6 +607,12 @@ static void testMapCore() {
     std::vector<uint8_t> b = makeGlc();
     GlcBox box; int lines = 0, points = 0;
     CHECK(glcValidate(b.data(), b.size(), box, lines, points), "un fisier corect e acceptat");
+    auto emptyLine = b;
+    emptyLine.resize(27);
+    emptyLine[20] = 1;
+    emptyLine[25] = 0;
+    CHECK(!glcValidate(emptyLine.data(), emptyLine.size(), box, lines, points), "no empty polylines");
+    CHECK(glcValidate(b.data(), b.size(), box, lines, points), "reload valid layer");
     CHECK(lines == 2 && points == 5, "doua linii, cinci puncte");
     CHECK(std::fabs(box.south - 46.50f) < 1e-6 && std::fabs(box.east - 12.40f) < 1e-6, "cutia citita corect");
 
@@ -774,9 +781,34 @@ static void testGroupChannel() {
     CHECK(!mtParseData(wrong, n, d) || d.len != 5 || memcmp(d.payload, "Salut", 5) != 0, "alta cheie nu citeste mesajul");
 }
 
+static void testFieldTools() {
+    struct Pt { int id; bool newSegment; };
+    Pt path[] = {{1,true},{2,false},{3,true},{4,false},{5,false}};
+    reverseTrail(path,5);
+    CHECK(path[0].id==5 && path[4].id==1 && path[0].newSegment, "return starts at finish");
+    CHECK(path[3].newSegment && !path[2].newSegment, "gap preserved in reverse");
+    reverseTrail(path,5);
+    CHECK(path[2].newSegment && path[2].id==3 && !path[3].newSegment, "double reverse");
+    CHECK(fabs(dewPointC(20,50)-9.26)<0.1, "dew reference");
+    CHECK(!isfinite(dewPointC(15,0)) && !isfinite(dewPointC(15,101)), "invalid humidity");
+    FieldDrain b;
+    for (int i=0;i<30;i++) b.sample(60000*i,80-i/5,0,false);
+    CHECK(b.minutes<0, "no premature estimate");
+    b.sample(1800000,74,0,false);
+    CHECK(b.minutes==270, "time to reserve rounded down");
+    b.sample(1810000,74,1,false);
+    CHECK(b.minutes<0 && b.start==74, "mode change resets trend");
+    b.sample(1820000,71,1,true);
+    CHECK(b.start<0 && b.minutes<0, "charging resets trend");
+    b.sample(1830000,70,1,false);
+    b.sample(3630000,66,1,false);
+    CHECK(b.minutes<0, "no estimate across deep sleep");
+}
+
 int main() {
     std::cout << "GLYPH - teste native\n";
 
+    testFieldTools();
     testLocalTime();
     testDistance();
     testWatchHistory();

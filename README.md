@@ -11,7 +11,7 @@ GLYPH units talk to each other over LoRa radio, and the phone app turns yours in
 
 <p>
   <a href="https://github.com/Mqr1oo/GLYPH/releases/latest"><img src="https://img.shields.io/github/v/release/Mqr1oo/GLYPH?sort=semver&style=for-the-badge&label=App&color=0A84FF" alt="Latest release"/></a>
-  <img src="https://img.shields.io/badge/Firmware-02.01.27-30D158?style=for-the-badge" alt="Firmware 02.01.27"/>
+  <img src="https://img.shields.io/badge/Firmware-02.01.27.2-30D158?style=for-the-badge" alt="Firmware 02.01.27.2"/>
   <img src="https://img.shields.io/badge/Android-7%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android"/>
   <img src="https://img.shields.io/badge/ESP32--S3-LoRa_SX1262-E7352C?style=for-the-badge&logo=espressif&logoColor=white" alt="ESP32-S3 with LoRa"/>
   <img src="https://img.shields.io/badge/Assembly-No_soldering-FF9F0A?style=for-the-badge" alt="No soldering"/>
@@ -29,7 +29,7 @@ GLYPH units talk to each other over LoRa radio, and the phone app turns yours in
 </div>
 
 **Meshtastic** | [Current firmware](https://mqr1oo.github.io/GLYPH_/flasher/) and [compatibility guide](source/README.md#meshtastic-compatibility).
-Use Android 1.3.2. Open it online once and relaunch after the update downloads. Confirm firmware **02.01.27** before installing via USB. No activation is needed on the current version.
+Use Android 1.3.2. Open it online once and relaunch after the update downloads. Confirm firmware **02.01.27.2** before installing via USB. No activation is needed on the current version.
 
 ---
 
@@ -198,13 +198,17 @@ tuned for Bambu Lab printers with an AMS. Pick 868 MHz in Europe and 915 MHz in 
 | Mode | Bluetooth | GPS | LoRa | Battery* |
 |---|---|---|---|---|
 | 🎯 **Normal** | On | Full power | On | ~32 h |
-| 🌲 **Eco** | Off | Power save | On | ~40 h |
-| 🥷 **Stealth** | Off | Power save | Off | ~6 days |
+| 🌲 **Eco** | On while awake | Power save | On | Retest needed |
+| 🥷 **Stealth** | On while awake | No live updates | Off | Retest needed |
 | 💤 **Deep sleep** | Off | Off | Off | ~70 days |
 
-<sub>* Estimates with a 3400 mAh 18650 cell.</sub>
+<sub>* Historical estimates for a 3400 mAh 18650 cell. Current firmware has not been endurance tested.</sub>
 
 ---
+
+## Royal Blue · Offline field tools
+
+[Prepare an e-paper map](https://mqr1oo.github.io/GLYPH_/flasher/map.html) · [Field guide in Romanian](source/GHID-TEREN.md) · [Backtrack preview](docs/images/app/return.png) · [Climate preview](docs/images/app/climate.png)
 
 ## 📂 What's in this repository
 

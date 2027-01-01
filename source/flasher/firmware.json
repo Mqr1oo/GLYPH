@@ -7,10 +7,10 @@
     "app_sha256  checked by the device before it switches to a downloaded image",
     "built       publication date, YYYY-MM-DD"
   ],
-  "version": "02.01.27",
+  "version": "02.01.27.2",
   "size": 4194304,
-  "app_size": 1782096,
-  "app_sha256": "5922fed06bb5528ec8fe0bdedbafab0d6c47d47cae38d7b5e10475851bb6c54d",
+  "app_size": 1790912,
+  "app_sha256": "3fd07f4263c524217f32752c1e8e761d7f63b28f6b1e7fb751ce3ad7e8b1f6ed",
   "built": "2027-01-02",
-  "notes": "No activation. Meshtastic message status by packet, fresh GPS only, GNSS altitude and accuracy."
+  "notes": "Offline map.glc on microSD, KML return, optional Eco reserve, last GPS at low battery and climate log. See Settings > Field tools."
 }

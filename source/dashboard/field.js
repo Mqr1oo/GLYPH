@@ -53,6 +53,8 @@ function updateField() {
             (w.km<1 ? Math.round(w.km*1000)+' m' : w.km.toFixed(2)+' km')+' to base · '+ Math.round(w.bearing)%360+'° true';
         fieldEl('base-note').textContent = coords(basePoint)+' · '+stamp(basePoint)+'\nStraight line only. Terrain and obstacles unknown.';
     }
+    updateReturnButtons();
+    updateReturn();
     fieldEl('rescue-pos').textContent = lastReading ? (fresh ? 'GPS · ' : 'Last known · ')+coords(lastReading) : 'No GPS reading this session';
     fieldEl('rescue-age').textContent = lastReading ? 'Received '+stamp(lastReading) : 'Check the screen on GLYPH.';
     fieldEl('rescue-qr').disabled = fieldEl('rescue-copy').disabled = !lastReading;
@@ -145,8 +147,9 @@ function updateHumidity(t,rh) {
     // Magnus approximation for the device sensor, not a weather forecast.
     const a = 17.62, b = 243.12;
     const g = Math.log(rh/100)+a*t/(b+t);
+    noteClimate(t,rh,t-b*g/(a-g));
     fieldEl('dew').textContent = rh > 0 && rh <= 100 && t >= -40 && t <= 60 ?
-        'Dew point ~'+(b*g/(a-g)).toFixed(1)+'°C' : 'relative';
+        (t-b*g/(a-g)<=2 ? 'Near dew · ' : 'Dew point ~')+(b*g/(a-g)).toFixed(1)+'°C' : 'relative';
 }
 const drafts = new Map();
 let draftKey = 'public';
@@ -213,6 +216,13 @@ function startDirectMessage(id) {
     fieldEl('msg-input').focus();
 }
 function resetField() {
+    fieldState = null;
+    clearTimeout(fieldPending?.timer);
+    fieldPending = null;
+    climateSamples.length = 0;
+    fieldEl('card-field').classList.add('hidden');
+    clearClimate();
+    updateReturnButtons();
     lastDeviceFix = null; pendingNav = null;
     if (fieldEl('check-in').open) {
         fieldEl('check-left').textContent='Bluetooth lost';
@@ -245,7 +255,7 @@ function drawBase() {
     const pos = [basePoint.lat,basePoint.lng];
     baseMarker = L.marker(pos,{icon:L.divIcon({className:'base-pin',html:'Base',iconSize:[48,25]})})
         .addTo(map).bindPopup('Base · '+coords(basePoint));
-    if (recentFix()) baseLine = L.polyline([lastDeviceFix,pos], {
+    if (recentFix() && !returnTrip) baseLine = L.polyline([lastDeviceFix,pos], {
         color:'#ffb45c',weight:2,dashArray:'4 8',interactive:false
     }).addTo(map);
 }
@@ -290,7 +300,7 @@ function setupFieldMap() {
 
 // Short settings index. Search opens matching sections without losing their previous state.
 for (const section of document.querySelectorAll('#tab-control > section.group')) {
-    if (['card-more','card-medical','card-mtpos'].includes(section.id)) continue;
+    if (['card-more','card-medical','card-mtpos','card-field'].includes(section.id)) continue;
     const head = section.querySelector('.group-head');
     if (!head || head.querySelector('button')) continue;
     const btn = document.createElement('button');
@@ -351,7 +361,8 @@ addInfo(document.querySelector('.comms-top'),'Messages','Public reaches the open
 addInfo(document.querySelector('#tab-files .page-head'),'Offline files','Tracks stay on the phone. SD card and Books use Bluetooth. Save detailed maps before leaving coverage.');
 addInfo(document.querySelector('#tab-control .page-head'),'Settings','Tap a section to expand it or search by name. Connect GLYPH to see supported features. Find the guide and USB install under App.');
 addInfo(fieldEl('offline-note'),'Offline map','Use saved areas and local town search. Automatic routing needs internet. Straight lines may cross obstacles.');
-addInfo(document.querySelector('.t-hum .tile-label'),'Dew point','Estimated from the temperature and humidity at GLYPH. Body heat or a closed bag can affect readings.');
+addInfo(document.querySelector('.t-hum .tile-label'),'Condensation',climateDetail);
+addInfo(fieldEl('card-field').querySelector('.group-head'),'Field tools','Reserve switches Normal to Eco after one minute at 20% or less. Select Normal to override. Last GPS shows the last valid coordinates and UTC time after low-battery shutdown, visible to anyone. Climate readings go to climate.csv without coordinates while GLYPH is running.');
 
 function sosAudience() {
     if (!modeKnown || channelPending !== null) return 'May include public radio.';
@@ -364,7 +375,10 @@ function openInbox() {
 }
 function batteryDetails() {
     const pct = lastBatteryPct === null ? 'Connect GLYPH' : lastBatteryPct+'%'+(isCharging?' · charging':'');
-    explain('Battery · '+pct,'Voltage-based estimate. Charging and radio bursts affect it. Eco turns off Bluetooth and slows GPS. Stealth disables radio messaging. Use Settings → Team and power.');
+    const state = fieldState;
+    const lines = state ? [state.volts.toFixed(2)+' V · '+(['Normal','Eco','Stealth'][state.mode] || 'Unknown'),reserveNote(), 'Auto Eco '+(state.reserve?'on':'off')+' · Settings → Field tools'] : [];
+    lines.push('Voltage estimate. Load and temperature affect readings. Time to 20% needs at least 30 min and a 4-point drop in one mode. Charging resets it. Eco slows GPS while keeping LoRa available.');
+    explain('Battery · '+pct,lines.join('\n\n'));
 }
 let inspectDetail;
 const detailCoverage = new Map();
@@ -379,7 +393,6 @@ function missingDetail() {
     return detailCoverage.get(z+'/'+pt.x+'/'+pt.y) === false;
 }
 
-updateField();
 
 // NOAA fractional-year approximation. Evaluate the solar day at this longitude,
 // including at the date line. Time comes from the phone, coordinates from GNSS.
@@ -414,4 +427,247 @@ function showNavigation() {
     details.push('North is up. The arrow shows travel direction only while moving.',
         'Sunset uses the phone clock and a flat horizon. Mountains can block sunlight earlier.');
     explain('GNSS details', details.join('\n'));
+}
+
+// Only confirmed device preferences are rendered as enabled.
+let fieldState = null, fieldPending = null, returnTrip = null, unsavedTrail = null;
+const climateSamples = [];
+let envReceived = 0;
+function receiveField(line) {
+    const values = line.split('|').map(Number);
+    if (values.length !== 10 || !values.every(Number.isFinite)) return;
+    const [reserve,lastFix,climate,mins,log,volts,back,gaps,stored,mode] = values;
+    fieldState = {reserve,lastFix,climate,mins,log,volts,back,gaps,stored,mode};
+    markPowerMode(mode);
+    fieldEl('card-field').classList.remove('hidden');
+    for (const key of ['reserve','lastFix','climate']) fieldEl('sw-'+key).checked = !!fieldState[key];
+    if (fieldPending && !!(fieldPending.key==='return' ? back : fieldState[fieldPending.key]) === fieldPending.on) {
+        clearTimeout(fieldPending.timer);
+        fieldPending = null;
+        showToast('Saved on GLYPH','success');
+    }
+    fieldEl('hint-reserve').textContent = (reserve?'Auto Eco · ':'')+reserveNote();
+    fieldEl('hint-lastFix').textContent = lastFix ? stored ? 'GPS saved in RAM · visible at shutdown' : 'Waiting for reliable GPS' : 'Off · visible to anyone if enabled';
+    fieldEl('hint-climate').textContent = climate ? ({1:'Writing climate.csv · 5 min','-1':'Insert SD card','-2':'Waiting for sensor','-3':'SD write failed'})[log] || 'Waiting for first sample' : 'SD · temperature, dew and battery';
+    updateReturnButtons();
+}
+function reserveNote() {
+    if (!fieldState) return '';
+    if (isCharging) return 'Charging';
+    if (lastBatteryPct !== null && lastBatteryPct <= 20) return fieldState.mode === 1 ? 'Reserve · Eco' : 'Below 21%';
+    const m = fieldState.mins;
+    return m >= 10 ? '~'+Math.floor(m/60)+'h '+m%60+'m to 20%' : m===0 ? '<10 min to 20%' : '20% threshold · measuring';
+}
+async function setField(key,on) {
+    if (!fieldState || !isConnected || !deviceCaps.has('field')) return;
+    if (fieldPending) { showToast('Wait for GLYPH to respond'); return; }
+    const timer = setTimeout(()=>{
+        fieldPending = null;
+        showToast('No confirmation. Check GLYPH.', 'warning');
+    },6000);
+    fieldPending = {key,on,timer};
+    if (!await sendCmd('CMD_FIELD:'+key+'|'+Number(on)) && fieldPending?.timer === timer) {
+        clearTimeout(timer);
+        fieldPending = null;
+        showToast('Setting not sent','error');
+    }
+}
+function chooseField(box,key) {
+    const on = box.checked;
+    box.checked = !!fieldState?.[key];
+    if (on && key === 'lastFix') {
+        showConfirm('Show your last GPS?', 'Anyone can read the coordinates and UTC time after low-battery shutdown. GLYPH keeps the fix in RAM only. Sudden power loss cannot refresh e-ink.',()=>setField(key,true),'Show last GPS');
+    } else setField(key,on);
+}
+function clearClimate() {
+    envReceived = 0;
+    fieldEl('val-temp').textContent = '–';
+    fieldEl('val-hum').textContent = '–';
+    fieldEl('dew').textContent = 'No reading';
+    fieldEl('val-trange').textContent = '';
+    document.querySelector('.t-hum').classList.remove('damp');
+}
+function noteClimate(t,h,gap) {
+    if (![t,h,gap].every(Number.isFinite) || h<=0 || h>100 || t < -40 || t>60) return;
+    envReceived = Date.now();
+    const last = climateSamples.at(-1);
+    const sample = {at:envReceived,t,h,gap};
+    if (last && last.at > envReceived-60000) Object.assign(last,{t,h,gap});
+    else climateSamples.push(sample);
+    if (climateSamples.length>180) climateSamples.shift();
+    document.querySelector('.t-hum').classList.toggle('damp',gap<=2);
+}
+function climateDetail() {
+    const p = climateSamples.at(-1);
+    if (!envReceived || !p) return 'Waiting for the GLYPH sensor.';
+    const margins = climateSamples.filter(s=>s.at>Date.now()-3600000).map(s=>s.gap);
+    return 'Air '+p.t.toFixed(1)+'°C · dew point '+(p.t-p.gap).toFixed(1)+'°C\n'
+        +'Margin '+p.gap.toFixed(1)+'°C · lowest this hour '+Math.min(...margins).toFixed(1)+'°C\n\n'
+        +'A surface at or below the dew point can collect moisture. Amber means the air is within 2°C of that point. GLYPH cannot measure surface temperature or detect water.\n\nSettings → Field tools → Climate log saves a sample every 5 minutes. Download climate.csv from Files → SD card.';
+}
+function updateReturnButtons() {
+    const phone = fieldEl('active-return');
+    phone.classList.toggle('hidden',!returnTrip && !(activeSession?.points.length>=2) && !unsavedTrail);
+    phone.textContent = returnTrip ? 'View return path' : 'Retrace recording';
+    const board = fieldEl('board-return');
+    board.classList.toggle('hidden', !isConnected || !fieldState || !devRoute);
+    board.textContent = fieldState?.back ? 'GLYPH · Restore forward route' : 'GLYPH · Reverse loaded route';
+}
+function toggleBoardTrail() {
+    if (!devRoute || !fieldState) return;
+    const file = devRoute.file, on = !fieldState.back;
+    showConfirm(on ? 'Reverse on GLYPH?' : 'Restore forward direction?',
+        escapeHtml(devRoute.name)+(fieldState.gaps?' · Track has gaps. Do not cross missing sections blindly.':'')+
+        '<br>Changes the active view only. Reloading the route restores the original direction.',()=>{
+            if (devRoute?.file === file) setField('return',on);
+        },on?'Reverse':'Restore');
+}
+// Only follow a continuous run of valid fixes. Never invent a path across a gap.
+function returnLegs(points) {
+    const legs = [];
+    let line = [];
+    for (let i=points.length-1;i>=0;i--) {
+        const p = points[i], prev = line.at(-1);
+        const valid = p && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Math.abs(p[0])<=90 && Math.abs(p[1])<=180;
+        if (!valid || (prev && (trailBreak(p,prev)))) {
+            if (line.length) legs.push(line);
+            line=[];
+        }
+        if (valid) line.push([p[0],p[1],p[2],p[3]]);
+    }
+    if (line.length) legs.push(line);
+    return legs;
+}
+function trailBreak(a,b) {
+    return !!b[3] || b[2]-a[2]>120000 || haversineKm(a,b)>.25 || Math.abs(a[1]-b[1])>180;
+}
+function trackLines(points,detect=true) {
+    const lines=[];
+    for (let i=0;i<points.length;i++) {
+        const p=points[i];
+        if (!i || p[3] || (detect && trailBreak(points[i-1],p))) lines.push([]);
+        lines.at(-1).push([p[0],p[1]]);
+    }
+    return lines;
+}
+async function startReturn(id,external) {
+    if (!id && !external && returnTrip) { switchTab('tab-map'); return; }
+    const s = id ? await findSession(id) : activeSession || unsavedTrail;
+    const legs = returnLegs(external || s?.points || []);
+    if (!legs.length || legs[0].length<2) { showToast('No continuous trail at the end of this track','warning'); return; }
+    const line = legs[0], gap = legs.length>1;
+    showConfirm('Retrace on phone?',sessionDistanceKm(line).toFixed(2)+' km · '+(gap?'GPS gap detected. Guidance stops at the gap.':'Follow the recorded path in reverse.')+'<br>Check the terrain. Your original track stays intact.',()=>{
+        endReturn();
+        switchTab('tab-map');
+        followDevice=false; updateFollowButton();
+        const layer = L.layerGroup().addTo(map);
+        legs.forEach((leg,i)=>L.polyline(leg.map(p=>p.slice(0,2)),{color:i?'#93a9b5':'#789fff',weight:i?3:5,opacity:i ? .6 : 1,interactive:false}).addTo(layer));
+        const goal = line.at(-1).slice(0,2);
+        L.marker(goal,{icon:L.divIcon({className:'base-pin',html:gap?'Gap':'Start',iconSize:[48,25]})}).addTo(layer);
+        const left = [0];
+        for (let i=line.length-2;i>=0;i--) left.push(left.at(-1)+1000*haversineKm(line[i],line[i+1]));
+        left.reverse();
+        returnTrip = {line,left,layer,gap,index:0,off:false};
+        drawBase();
+        fieldEl('return-panel').classList.remove('hidden');
+        fieldEl('tab-map').classList.add('returning');
+        map.fitBounds(line.map(p=>p.slice(0,2)), {padding:[52,115],maxZoom:17});
+        updateReturnButtons(); updateReturn();
+    },'Retrace');
+}
+function endReturn() {
+    returnTrip?.layer.remove();
+    returnTrip = null;
+    drawBase();
+    fieldEl('return-panel').classList.add('hidden');
+    fieldEl('tab-map').classList.remove('returning');
+    updateReturnButtons();
+}
+function updateReturn() {
+    if (envReceived && Date.now()-envReceived>30000) clearClimate();
+    const r = returnTrip;
+    if (!r) return;
+    const label=fieldEl('return-label'), distance=fieldEl('return-distance'), detail=fieldEl('return-detail');
+    label.textContent=r.gap?'Return · GPS gap':'Return path';
+    if (!recentFix() || lastReading.accuracy>35) {
+        distance.textContent='GPS needed'; detail.textContent='Waiting for a reliable position'; return;
+    }
+    const pos = [lastReading.lat,lastReading.lng], {line,left}=r;
+    let best=r.index, d=Infinity, remaining=left[r.index];
+    // Search ahead locally, without jumping across loops at a junction.
+    for(let i=r.index;i<line.length && left[r.index]-left[i]<=300;i++){
+        const a=line[i], b=line[i+1] || a;
+        const lonScale=Math.cos(pos[0]*Math.PI/180);
+        const x=(a[1]-pos[1])*lonScale, y=a[0]-pos[0];
+        const dx=(b[1]-a[1])*lonScale, dy=b[0]-a[0];
+        const along=Math.max(0,Math.min(1,-(x*dx+y*dy)/(dx*dx+dy*dy || 1)));
+        const m=Math.hypot(x+dx*along,y+dy*along)*111195;
+        if (m<d) {
+            d=m; best=i;
+            remaining=left[i]-along*(left[i]-(left[i+1]||0));
+        }
+        if (m<=5) break;
+    }
+    const limit=Math.max(35,2*(lastReading.accuracy||0));
+    if (d>limit) {
+        if (!r.off) showToast('Away from the next trail points','warning');
+        r.off=true;
+        distance.textContent=Math.round(d)+' m away';
+        detail.textContent='Check your route · guidance paused';
+        return;
+    }
+    r.off=false; r.index=best;
+    if (remaining+d<15) {
+        distance.textContent=r.gap?'Gap ahead':'Near start';
+        detail.textContent=r.gap?'Guidance ends here':'Within 15 m of first point';
+        return;
+    }
+    let next=best;
+    while(next+1<line.length && remaining-left[next]<18) next++;
+    const target=personWhere({lat:line[next][0],lon:line[next][1]});
+    distance.textContent=fmtDist(remaining+d)+' left';
+    detail.textContent=target?'Next point · '+Math.round(target.bearing)%360+'° true':'Check map';
+}
+updateField();
+
+function showClimateLog(csv) {
+    // All plotted values are validated numbers. No file content is injected as markup.
+    const rows=[];
+    for (const line of csv.trim().split(/\r?\n/).slice(-289)) {
+        const cells=line.split(',');
+        if (cells.length!==11 || cells.slice(2).some(x=>!x.trim())) continue;
+        const [seconds,t,rh,dew,margin,v,pct,mode,charging]=cells.slice(2).map(Number);
+        if (![seconds,t,rh,dew,margin,v,pct,mode,charging].every(Number.isFinite) ||
+            rh<=0 || rh>100 || t < -40 || t>60 || margin<0 || margin>200 ||
+            pct<0 || pct>100 || Math.abs(t-dew-margin)>.3) continue;
+        rows.push({seconds,margin,pct,t,rh,charging});
+    }
+    if (!rows.length) return showToast('No valid climate readings','warning');
+    const samples=rows.slice(-288), last=samples.at(-1);
+    const low=Math.min(...samples.map(p=>p.margin));
+    explain('Climate log',samples.length+' samples · latest '+last.t+'°C / '+last.rh+'%\n'
+        +'Lowest margin '+low.toFixed(1)+'°C · '+samples.filter(p=>p.margin<=2).length+' near dew\n'
+        +'Amber indicates a margin of 2°C or less. Surface moisture is not measured. Samples are shown in order, not elapsed time.');
+    const box=fieldEl('info-code');
+    for (const [field,label,unit,max] of [['margin','Dew margin','°C',Math.max(4,...samples.map(p=>p.margin))],['pct','Battery','%',100]]) {
+        const block=document.createElement('div'), title=document.createElement('b');
+        block.className='climate-plot';
+        title.textContent=label+' · '+last[field].toFixed(field==='margin'?1:0)+unit;
+        block.append(title);
+        const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+        svg.setAttribute('viewBox','0 0 300 68');
+        svg.setAttribute('role','img');
+        svg.setAttribute('aria-label',label+' by sample. Minimum '+Math.min(...samples.map(p=>p[field]))+unit);
+        const bar=300/samples.length;
+        samples.forEach((p,i)=>{
+            const r=document.createElementNS(ns,'rect'), h=Math.max(2,64*p[field]/max);
+            r.setAttribute('x',i*bar);
+            r.setAttribute('y',66-h);
+            r.setAttribute('width',Math.max(1,bar-.7));
+            r.setAttribute('height',h);
+            r.setAttribute('fill',p[field]<=(field==='margin'?2:20)?'#ffbe75':'#7199ff');
+            svg.append(r);
+        });
+        block.append(svg); box.append(block);
+    }
 }

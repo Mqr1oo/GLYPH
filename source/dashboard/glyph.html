@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#080e1c">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -93,6 +93,8 @@
       <span><svg viewBox="0 0 24 24"><path d="M2 17h20M6 21h12M6 17a6 6 0 0 1 12 0M12 2v6m-3-3 3 3 3-3M2 10l2 2m18-2-2 2"/></svg><span id="sky-sun"></span></span>
       <svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg>
     </button>
+    <button class="trail-start hidden" id="active-return" onclick="startReturn()">Retrace recording</button>
+    <button class="trail-start hidden" id="board-return" onclick="toggleBoardTrail()">Reverse GLYPH route</button>
     <div class="card hidden" id="base-panel">
       <button onclick="clearBase()" class="link-btn">Clear</button>
       <b id="base-vector"></b><small id="base-note"></small>
@@ -240,6 +242,11 @@
   <!-- ---------------- HARTA / RUTE ---------------- -->
   <div id="tab-map" class="tab-pane flush">
     <div class="map-wrap">
+      <div class="map-stats hidden" id="return-panel">
+        <button aria-label="End retracing" onclick="endReturn()">×</button>
+        <span id="return-label"></span><strong id="return-distance"></strong>
+        <small id="return-detail"></small>
+      </div>
       <div id="map"></div><div id="map-grid" aria-hidden="true"></div>
       <button id="grid-info" class="hidden" onclick="fitBase()">No map detail · north up</button>
 
@@ -572,8 +579,7 @@
         <button id="pwr-eco" onclick="confirmPwr('ECO')">Eco</button>
         <button id="pwr-stealth" onclick="confirmPwr('STEALTH')">Stealth</button>
       </div>
-      <div class="group-foot">Eco checks GPS every 10 s and turns Bluetooth off. Stealth stops the radio.
-        In Normal and Eco, GLYPH passes on every message it hears, for any team.</div>
+      <div class="group-foot">Eco checks GPS every 10 s. Normal and Eco keep LoRa active. Stealth disables LoRa. Standby can suspend Bluetooth.</div>
     </section>
 
     <section class="group needs-link hidden" id="card-mtpos">
@@ -593,6 +599,26 @@
       <div class="group-foot">Your place: off, only your team knows it. Internet: a Meshtastic node with internet near you can carry your public messages, and a public SOS, to people far away. Team and private messages never go that way.</div>
     </section>
 
+    <section class="group hidden" id="card-field">
+      <div class="group-head"><span>Field tools</span></div>
+      <div class="card rows">
+        <label class="row switch-row">
+          <span class="row-label"><i class="sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7h17v10H3zM22 10v4M6 10v4"/></svg></i>
+          <span>Battery reserve<span id="hint-reserve" class="sub">Eco at 20%</span></span></span>
+          <span class="switch"><input type="checkbox" id="sw-reserve" onchange="chooseField(this,'reserve')"><span></span></span>
+        </label>
+        <label class="row switch-row">
+          <span class="row-label"><i class="sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13zM10 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg></i>
+          <span>Last GPS on e-ink<span id="hint-lastFix" class="sub">Visible at battery shutdown</span></span></span>
+          <span class="switch"><input type="checkbox" id="sw-lastFix" onchange="chooseField(this,'lastFix')"><span></span></span>
+        </label>
+        <label class="row switch-row">
+          <span class="row-label"><i class="sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13zM9 15q0 3 3 3"/></svg></i>
+          <span>Climate log<span id="hint-climate" class="sub">SD · every 5 min</span></span></span>
+          <span class="switch"><input type="checkbox" id="sw-climate" onchange="chooseField(this,'climate')"><span></span></span>
+        </label>
+      </div>
+    </section>
     <section class="group needs-link hidden" id="card-medical">
       <div class="group-head"><span>Medical card</span></div>
       <div class="card action-list" id="med-closed">

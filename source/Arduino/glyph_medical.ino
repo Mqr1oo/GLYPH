@@ -87,14 +87,23 @@ void renderMedical() {
     const String blood = medField(MED_BLOOD);
     const int bloodW = blood.length() ? u8g2Fonts.getUTF8Width(blood.c_str()) + 10 : 0;
     if (u8g2Fonts.getUTF8Width(name.c_str()) > w - 40 - bloodW) u8g2Fonts.setFont(u8g2_font_helvB08_tf);
-    u8g2Fonts.setCursor(32, 19);
+    const bool location = battEmptyOnScreen && showLastFix && fieldFix[0];
+    u8g2Fonts.setCursor(32, location ? 16 : 19);
     u8g2Fonts.print(name);
-    if (bloodW) {
-        u8g2Fonts.setFont(u8g2_font_helvB12_tf);
-        display.fillRoundRect(w - bloodW - 4, 4, bloodW, 20, 4, GxEPD_WHITE);
+    if (location) {
+        display.fillRect(0,20,w,8,GxEPD_WHITE);
         u8g2Fonts.setForegroundColor(GxEPD_BLACK);
         u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
-        u8g2Fonts.setCursor(w - bloodW + 1, 19);
+        u8g2Fonts.setFont(u8g2_font_5x7_tf);
+        u8g2Fonts.setCursor(3,27);
+        u8g2Fonts.print(fieldFix);
+    }
+    if (bloodW) {
+        u8g2Fonts.setFont(u8g2_font_helvB12_tf);
+        display.fillRoundRect(w - bloodW - 4, location ? 0 : 4, bloodW, 20, 4, GxEPD_WHITE);
+        u8g2Fonts.setForegroundColor(GxEPD_BLACK);
+        u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
+        u8g2Fonts.setCursor(w - bloodW + 1, location ? 16 : 19);
         u8g2Fonts.print(blood);
     }
     u8g2Fonts.setForegroundColor(GxEPD_BLACK);

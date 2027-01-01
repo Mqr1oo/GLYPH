@@ -651,7 +651,10 @@ void sendTelemetryBLE() {
         }
         notifyPhone(buf); delay(BLE_NOTIFY_GAP_MS);
 
-        snprintf(buf, sizeof(buf), "SYS_ENV:%.1f,%.1f", currentTemp, currentHum);
+        sendField(); delay(BLE_NOTIFY_GAP_MS);
+        if (envAt && millis()-envAt < 30000UL)
+            snprintf(buf, sizeof(buf), "SYS_ENV:%.1f,%.1f", currentTemp, currentHum);
+        else strlcpy(buf, "SYS_ENV_NONE", sizeof(buf));
         notifyPhone(buf); delay(BLE_NOTIFY_GAP_MS);
 
         if (gpsTimeValid) {
@@ -699,13 +702,14 @@ static bool phoneRouteLine(char *out, size_t size) {
     if (kmlCacheFor != currentKmlOverlay) loadKMLCache();
     if (!kmlCacheValid) return false;
     String name = routeDisplayName(currentKmlOverlay);
+    if (returningRoute) name = (routeBreaks ? "BACK GAP " : "BACK ") + name;
     name.replace("|", "_");
     if (name.length() > 40) name = name.substring(0, 40);
     String file = isMemRoute(currentKmlOverlay) ? currentKmlOverlay : currentKmlOverlay.substring(1);
     file.replace("|", "_");
     char left[16] = "", off[16] = "";
     double lat, lon, offKm, leftKm;
-    if (hasGpsFix || simActive) {
+    if (liveGnssFix() || simActive) {
         getGpsPosition(lat, lon);
         if (routeProgress(lat, lon, offKm, leftKm)) {
             snprintf(left, sizeof(left), "%ld", lround(leftKm * 1000.0));
@@ -750,12 +754,13 @@ static void sendTripTelemetry() {
 // or no position to measure from.
 bool routeStatus(char *out, size_t size) {
     if (currentKmlOverlay.length() == 0) return false;
-    if (!(hasGpsFix || simActive)) return false;
+    if (!(liveGnssFix() || simActive)) return false;
     if (kmlCacheFor != currentKmlOverlay) loadKMLCache();   // the map was not opened since boot
     double lat, lon, offKm, leftKm;
     getGpsPosition(lat, lon);
     if (!routeProgress(lat, lon, offKm, leftKm)) return false;
     String name = routeDisplayName(currentKmlOverlay);
+    if (returningRoute) name = (routeBreaks ? "BACK GAP " : "BACK ") + name;
     name.replace("|", "_");
     if (name.length() > 40) name = name.substring(0, 40);
     snprintf(out, size, "%s|%ld|%ld|%ld", name.c_str(),

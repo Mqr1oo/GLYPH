@@ -1,5 +1,11 @@
 # What's new in GLYPH
 
+## Firmware 02.01.27.2 and Royal Blue for Android 1.3.2
+
+- Standalone SD vector map and offline GeoJSON converter, last fix marker and KML return on e-paper.
+- Backtrack, battery reserve, optional last position at shutdown and climate trends.
+- Updated Android dashboard delivered over the air. Phone and watch base APKs unchanged.
+
 ## Firmware 02.01.27 and Android 1.3.2 update
 
 - [Open source](source/) and installation without activation.

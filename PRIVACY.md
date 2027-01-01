@@ -2,6 +2,10 @@
 
 **GLYPH app** · updated 2 January 2027
 
+## Field tools
+
+The SD map converter processes files locally. GLYPH may show an old fix on the map when GPS drops. With Last GPS on e-ink enabled, coordinates and UTC may remain visible after low-battery shutdown. Anyone holding the device can read them. The optional climate.csv stores environmental and battery readings without coordinates.
+
 ## The short version
 
 No account or activation is required. Public Meshtastic traffic can be relayed by other nodes and gateways. A shared channel key allows group members to read group traffic. Direct messages use the recipient node key. Treat channel links and QR codes as secrets.

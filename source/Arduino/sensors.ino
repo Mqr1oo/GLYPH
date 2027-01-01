@@ -120,6 +120,7 @@ void sensorTask(void * pvParameters) {
                             currentHeading = (float)myGNSS.getHeading() / 100000.0f;
 
                             courseError = myGNSS.getHeadingAccEst(0) * 0.00001f;
+                            fieldTimeOk = gpsTimeValid && myGNSS.getDateValid(0);
                             lastGnssSampleMs = millis();
                             new_gps_data = true;
                         }
@@ -135,10 +136,13 @@ void sensorTask(void * pvParameters) {
             if (sht_ok) {
                 if (xSemaphoreTake(i2cMutex, pdMS_TO_TICKS(30)) == pdTRUE) {
                     sensors_event_t he, te;
-                    sht40.getEvent(&he, &te);
+                    const bool measured = sht40.getEvent(&he, &te);
                     xSemaphoreGive(i2cMutex);
-                    currentTemp = te.temperature;
-                    currentHum  = he.relative_humidity;
+                    if (measured && isfinite(dewPointC(te.temperature,he.relative_humidity))) {
+                        currentTemp = te.temperature;
+                        currentHum = he.relative_humidity;
+                        envAt = millis();
+                    }
                 }
             }
         }

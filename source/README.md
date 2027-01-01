@@ -134,3 +134,10 @@ Run the tests with `./test/run.sh` (needs `g++` and `libmbedtls-dev`).
 ## License
 
 GPL-3.0. See [LICENSE](LICENSE).
+
+
+## Offline field tools · 02.01.27.2
+
+Prepare a local vector layer with [the offline converter](flasher/map.html). Copy map.glc to the microSD root before boot. Open Map, use B for zoom and C for KML routes. Choose RETURN to reverse the loaded route. X marks a previous position when GNSS is lost. No phone is required in the field.
+
+In Settings → Field tools, opt into Eco reserve, last position on the low-battery screen or climate.csv. See [field guide](GHID-TEREN.md) for limits and controls.
