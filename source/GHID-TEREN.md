@@ -1,8 +1,8 @@
-# GLYPH în teren · 02.01.27.6
+# GLYPH în teren · 02.01.27.7
 
 ## Instalare
 
-Instalează [GLYPH 1.3.2](https://github.com/Mqr1oo/GLYPH/releases/latest) și pornește aplicația cu internet. După descărcarea actualizării, redeschide-o. Verifică versiunea 02.01.27.6 înainte să instalezi firmware-ul prin USB. Dacă apare vechiul ecran de activare, poți folosi direct [instalatorul USB](https://mqr1oo.github.io/GLYPH_/flasher/) de pe calculator.
+Instalează [GLYPH 1.3.2](https://github.com/Mqr1oo/GLYPH/releases/latest) și pornește aplicația cu internet. După descărcarea actualizării, redeschide-o. Verifică versiunea 02.01.27.7 înainte să instalezi firmware-ul prin USB. Dacă apare vechiul ecran de activare, poți folosi direct [instalatorul USB](https://mqr1oo.github.io/GLYPH_/flasher/) de pe calculator.
 
 ## Teren pe e-paper
 
@@ -41,7 +41,7 @@ Deschide BUSOLA din meniul principal. A revine la meniu. Nordul este sus pe cadr
 
 ## Date de la sateliți, fără internet
 
-În Home, apasă cadranul pentru direcția de deplasare și precizie. Altitudinea apare cu poziție 3D și firmware 02.01.27.6. PDOP descrie geometria sateliților folosiți. Un număr mai mic este mai favorabil. Estimarea până la apus folosește poziția și ceasul telefonului, după [metoda NOAA](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF). Relieful poate scurta lumina disponibilă.
+În Home, apasă cadranul pentru direcția de deplasare și precizie. Altitudinea apare cu poziție 3D și firmware 02.01.27.7. PDOP descrie geometria sateliților folosiți. Un număr mai mic este mai favorabil. Estimarea până la apus folosește poziția și ceasul telefonului, după [metoda NOAA](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF). Relieful poate scurta lumina disponibilă.
 
 Receptorul [SAM-M8Q](https://www.u-blox.com/en/product/sam-m8q-module) primește date GNSS. GLYPH transmite mesajele prin LoRa terestru. Nu există un serviciu de SOS prin satelit în această versiune.
 
@@ -70,7 +70,7 @@ Standby apare după aproximativ patru minute de inactivitate. Deconectează tele
 1. Descarcă [GLYPH-Europe.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Europe.zip) din Files → Maps, înainte de plecare. Pregătește circa 1 GB liberi pe un card FAT32.
 2. Extrage folderul **GLYPH** direct în rădăcina cardului. De exemplu, pentru România trebuie să existe /GLYPH/N40E020.GLA. Cele 66 de fișiere GLA și cele 3 fișiere GLP sunt independente de map.glc și de hărțile salvate pe telefon.
 3. Pornește aparatul cu cardul introdus, obține poziție GPS și deschide harta. B schimbă scara. Folosește **5KM** sau **20KM**. EU indică date încărcate, NO SD indică lipsa cardului, NO EU indică o zonă indisponibilă sau necitită. În timpul transferurilor citirea poate fi suspendată.
-4. Pentru harta politică apasă B după 20KM. **EUROPE** arată continentul și codurile de țară chiar și fără GPS. **POLITICAL** afișează țări, frontiere și orașe importante. **CITIES** afișează localități și delimitări regionale punctate. Ultimele două vederi se centrează pe poziția GPS sau pe centrul unui traseu KML european. Inelul marchează poziția doar la o citire GPS activă. Apasă B din nou pentru 5KM.
+4. Pe GLYPH deschide **Politica / Political** direct din meniul principal, imediat după Map. Harta țărilor și vederea Europei sunt în firmware. Fără GPS sau traseu european apare o previzualizare pe România, fără marcaj de poziție. B trece la CITIES, care citește /GLYPH/POL2.GLP de pe card. Pe telefon apasă **Map > Political**. Poți deplasa harta cu degetul.
 5. Pentru străzi descarcă [GLYPH-Romania.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Romania.zip) și adaugă fișierele GLR în același folder GLYPH. La **200M** și **1KM** vezi drumurile principale mai groase, străzile subțiri și potecile sau pistele cu linie întreruptă. Fără nume de străzi. La **5KM** și **20KM** rămân doar drumurile principale. Accesul și starea drumurilor nu sunt verificate.
 6. Curbele au pasul de bază de 50 m la 5KM și 200 m la 20KM. Cele principale sunt continue. Pe pante abrupte unele linii intermediare sunt omise. Frontierele au liniuțe lungi, delimitările regionale liniuțe scurte. La 200M relieful european e omis, fiind prea grosier. Poate fi afișat relieful unui traseu trimis din aplicație.
 7. **W** marchează un punct raportat ca apă de băut. **H** indică o cabană montană sau un refugiu. Datele nu confirmă calitatea apei, existența sursei sau accesul. Simbolurile apropiate pot fi omise pentru lizibilitate.
@@ -113,9 +113,9 @@ Pentru un acumulator de 3.400 mAh, la 100 mA medie ar fi teoretic 34 h până la
 3. Salvează climate.csv din Files → SD card. Compară coloanele Battery_pct, Mode, V și C. Exclude perioadele cu Charging activ. Dacă jurnalul are pauze, folosește orele notate pentru durata totală.
 4. Repetă separat în Eco cu aceeași utilizare. Păstrează marjă pentru frig, transmisii și uzura celulei.
 
-## Expediție · 02.01.27.6
+## Expediție · 02.01.27.7
 
-Descarcă [GLYPH-Field.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.6/GLYPH-Field.zip) și extrage la rădăcina cardului FAT32. Unește folderele GLYPH și books. Exemple după extragere: /GLYPH/P00.GPO și /books/01 Prim ajutor.txt. Păstrează arhivele anterioare de relief și drumuri deja extrase. Pachetul nu conține hărțile mari.
+Descarcă [GLYPH-Field-EN.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.7/GLYPH-Field-EN.zip) și extrage la rădăcina cardului FAT32. Unește folderele GLYPH și books. Exemple după extragere: /GLYPH/P00.GPO și /books/01 EN First aid.txt. Păstrează arhivele anterioare de relief și drumuri deja extrase. Pachetul nu conține hărțile mari.
 
 ### Pe aparat, fără telefon
 
@@ -129,7 +129,7 @@ Descarcă [GLYPH-Field.zip](https://github.com/Mqr1oo/GLYPH/releases/download/fi
 - **BATTERY**. B schimbă între Normal, Eco, Tracking, Rescue și Standby. Minute până la 20%, pe baza ferestrelor de cel puțin 30 min și 4 puncte procentuale, separat sub 5 °C. Valorile sunt estimări. Nu activa SOS real pentru calibrare.
 - **ROUTE**. Pentru diferențe aproximative de nivel folosește un KML continuu din apropiere și atlasul Europei. B recalculează. Înregistrarea activă urmărește la 30 s bucle, progres slab, abateri repetate și sens invers. GPS-ul imprecis sau serpentinele pot produce avertismente false.
 - **SOS**. Ecranul arată durata, bateria, ultima confirmare radio generică și estimarea până la rezervă când există date. Confirmarea nu dovedește primirea alertei. Nu contactează 112. În timpul alertei se suspendă profilul, scanările de traseu și instrumentele de mișcare. La oprirea controlată din lipsă de energie, Last GPS on e-ink permite afișarea ultimei poziții cu ora și altitudinea disponibilă. Fișa medicală salvată rămâne vizibilă. Pierderea bruscă a alimentării poate împiedica actualizarea.
-- **Books**. Opt fișe scurte în română, cu surse la final. Sunt rezumate orientative, fără validare clinică individuală.
+- **Books**. 24 de ghiduri în engleză, cu surse la final. Pe telefon deschide Files > Books. Dacă ai deja resursele, extrage doar [ghidurile](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.7/GLYPH-Guides-EN.zip) în rădăcina cardului. Poți muta fișele românești pe calculator. Apar până la 47 de cărți. Sunt rezumate orientative, fără validare clinică individuală.
 
 ### Telefon · Settings > Safety > Field instruments
 

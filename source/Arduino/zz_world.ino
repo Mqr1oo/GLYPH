@@ -1,3 +1,4 @@
+#include "glyph_political.h"
 // North-up, equirectangular overview. No routing or inferred position.
 void renderPolitical(int zoom) {
     const int w=display.width()-30,h=GLASS_H-20;
@@ -11,10 +12,12 @@ void renderPolitical(int zoom) {
         lon=(kmlCacheMinLon+kmlCacheMaxLon)*.5;
     }
     const bool centered=fix || (route && lat>=30 && lat<85 && lon>=-30 && lon<75);
+    // A view, never a fix. No marker or coordinate is exported in preview.
+    if(!centered) { lat=45.94;lon=24.97; }
     const int level=zoom-ZOOM_EUROPE;
     const int sx=level==0?2:level==1?9:48,sy=level==0?2:level==1?14:72;
     const int width=105*sx,height=55*sy,stride=(width+7)/8;
-    const int px=centered?lround((lon+30)*sx):0,py=centered?lround((85-lat)*sy):0;
+    const int px=lround((lon+30)*sx),py=lround((85-lat)*sy);
     const int left=level==0?(width-w)/2:constrain(px-w/2,0,width-w);
     const int top=level==0?height-h:constrain(py-h/2,0,height-h);
     const int ux=px-left,uy=py-top+20;
@@ -23,17 +26,27 @@ void renderPolitical(int zoom) {
     mapDrawnAt=millis();mapDrawnScale=sy;
     const bool busy=fileTransferBusy() || uploadBusy() || wifiOtaBusy();
     bool ok=false;
-    if(sdDetected && !busy && (level==0 || centered)) {
-        acquireSD();
-        char path[25];snprintf(path,sizeof(path),"/GLYPH/POL%d.GLP",level);
-        File f=SD.open(path,FILE_READ);
+    const uint8_t *rom=level==0?political0:level==1?political1:nullptr;
+    if(rom || (sdDetected && !busy)) {
+        File f;
         uint8_t buf[640];
-        if(f && f.read(buf,12)==12 && memcmp(buf,"GLP1",4)==0 &&
+        if(rom) memcpy(buf,rom,12);
+        else {
+            acquireSD();
+            f=SD.open("/GLYPH/POL2.GLP",FILE_READ);
+            if(!f) f=SD.open("/GLYPH/GLYPH/POL2.GLP",FILE_READ);
+            if(!f) f=SD.open("/POL2.GLP",FILE_READ);
+        }
+        if((rom || (f && f.read(buf,12)==12)) && memcmp(buf,"GLP1",4)==0 &&
            glcU16(buf+4)==width && glcU16(buf+6)==height && glcU16(buf+10)==0) {
             const int count=glcU16(buf+8),end=12+stride*height;
-            ok=count<5000 && f.size()==(size_t)(end+count*20) && f.seek(12+top*stride);
+            ok=count<5000 && (rom || (f.size()==(size_t)(end+count*20) && f.seek(12+top*stride)));
             for(int y=0;y<h && ok;y++) {
-                if(f.read(buf,stride)!=(size_t)stride){ok=false;break;}
+                if(rom) {
+                    const uint8_t *row=rom+12+2*(top+y);
+                    memset(buf,0,stride);
+                    for(int j=glcU16(row);j<glcU16(row+2);j+=2) buf[rom[j]]=rom[j+1];
+                } else if(f.read(buf,stride)!=(size_t)stride){ok=false;break;}
                 for(int x=0;x<w;x++){
                     int u=x+left;
                     if(u>=0 && u<width && (buf[u/8]&(128>>(u%8)))) display.drawPixel(x,y+20,GxEPD_BLACK);
@@ -43,11 +56,12 @@ void renderPolitical(int zoom) {
             Rect labels[38];
             int used=0;
             if(fix) labels[used++]={ux-6,uy,12};
-            if(ok) ok=f.seek(end);
+            if(ok && !rom) ok=f.seek(end);
             u8g2Fonts.setFont(u8g2_font_5x7_tr);
             for(int i=0;i<count && ok && used<38;) {
                 int n=min(32,count-i);i+=n;
-                if(f.read(buf,n*20)!=(size_t)n*20){ok=false;break;}
+                if(rom) memcpy(buf,rom+glcU16(rom+12+2*height)+(i-n)*20,n*20);
+                else if(f.read(buf,n*20)!=(size_t)n*20){ok=false;break;}
                 for(int k=0;k<n && used<38;k++) {
                     uint8_t *p=buf+k*20;
                     int x=glcU16(p)-left,y=glcU16(p+2)-top+20;
@@ -85,7 +99,7 @@ void renderPolitical(int zoom) {
         display.fillRect(0,20,w,h,GxEPD_WHITE);
         u8g2Fonts.setFont(u8g2_font_6x12_tf);
         u8g2Fonts.setCursor(8,64);
-        u8g2Fonts.print(!sdDetected?"Insert microSD":busy?"SD busy":level && !centered?"GPS or EU route needed":"Check /GLYPH/POL*.GLP");
+        u8g2Fonts.print(!sdDetected?"Insert microSD":busy?"SD busy":"Check /GLYPH/POL2.GLP");
         u8g2Fonts.setCursor(8,85);u8g2Fonts.print("Files > Maps > Europe");
     } else if(fix && ux>=0 && ux<w && uy>=20 && uy<GLASS_H) {
         display.fillCircle(ux,uy,5,GxEPD_WHITE);
@@ -94,7 +108,7 @@ void renderPolitical(int zoom) {
     }
     String title=level==0?"EUROPE":level==1?"POLITICAL":"CITIES";
     if(isRecording) title+=" REC";
-    else if(!fix) title+=route?" KML":" -";
+    else if(!fix && level) title+=centered?" KML":" PREVIEW";
     drawHeader(title,false);
     display.drawLine(w,20,w,GLASS_H,GxEPD_BLACK);
     drawSidebarBtn(w+15,37,"A","EXT");

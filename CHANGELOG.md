@@ -1,5 +1,13 @@
 # What's new in GLYPH
 
+## Firmware 02.01.27.7 and Android 1.3.2 update
+
+### Political map and English guides
+
+Choose Political directly after Map on GLYPH. Countries and Europe are built into firmware. Without a local fix or European KML, PREVIEW centers on Romania without a GPS marker. Press B for Cities from /GLYPH/POL2.GLP. On Android use Map > Political for all three offline views.
+
+Files > Books has 24 searchable English emergency guides. Extract [English guides only](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.7/GLYPH-Guides-EN.zip) to the card root. Look for /books/01 EN First aid.txt. Existing Romanian titles can be moved to your computer. Up to 47 book files are listed. These summaries have sources and have not undergone independent clinical review.
+
 ## Firmware 02.01.27.6 and Android 1.3.2 update
 
 ### Expedition instruments

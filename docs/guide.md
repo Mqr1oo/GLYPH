@@ -18,7 +18,7 @@ Everything you need to get from the box to the trail.
 
 1. **Install the app**: download `GLYPH-x.y.z.apk` from
    [Releases](https://github.com/Mqr1oo/GLYPH/releases/latest) and open it on your Android phone.
-   Launch online and reopen after the 1.3.2 update downloads. Check for firmware 02.01.27.6.
+   Launch online and reopen after the 1.3.2 update downloads. Check for firmware 02.01.27.7.
 2. **Install the firmware**: the app opens on the *Install firmware* screen. Plug GLYPH into the
    phone with a USB-C data cable and tap
    **Install**. GLYPH restarts after about a minute.
@@ -158,7 +158,7 @@ Download [Europe](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.
 
 In Compass press C, rotate flat clockwise once, press B, then point the top to known north and press B. In Settings > Safety > Medical card enable Show in standby to leave your details visible while idle.
 
-### Field tools in 02.01.27.6
+### Field tools in 02.01.27.7
 
 - Field > RADIO PIN enables a temporary map pin at your own position when an acknowledgement arrives. Open Settings > Safety > Last ACK on map. Coverage can change.
 - Load a KML on GLYPH to check readability of European GLA cells along the cached route. Field > CHECK repeats the test. Independent GLR streets are outside its scope.
@@ -166,9 +166,15 @@ In Compass press C, rotate flat clockwise once, press B, then point the top to k
 - SOS > RO / EN message prepares a bilingual draft. Confirm the recipient, position and UTC time before sending in Messages.
 - SOS > Practice simulates an alert on the phone without transmitting. Physical SOS controls and real timers remain live.
 
+### Political map and English guides
+
+Choose Political directly after Map on GLYPH. Countries and Europe are built into firmware. Without a local fix or European KML, PREVIEW centers on Romania without a GPS marker. Press B for Cities from /GLYPH/POL2.GLP. On Android use Map > Political for all three offline views.
+
+Files > Books has 24 searchable English emergency guides. Extract [English guides only](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.7/GLYPH-Guides-EN.zip) to the card root. Look for /books/01 EN First aid.txt. Existing Romanian titles can be moved to your computer. Up to 47 book files are listed. These summaries have sources and have not undergone independent clinical review.
+
 ### Expedition instruments
 
-Merge [GLYPH-Field.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.6/GLYPH-Field.zip) into the microSD root. Keep both GLYPH/ and books/. Includes 17,761 Romanian resource points from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Geofabrik (ODbL) and eight short Romanian reference texts with sources. Availability, access and water quality are unverified.
+Merge [GLYPH-Field-EN.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.7/GLYPH-Field-EN.zip) into the microSD root. Keep both GLYPH/ and books/. Includes 17,761 Romanian resource points from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Geofabrik (ODbL) and 24 English emergency guides with sources. Availability, access and water quality are unverified.
 
 - On GLYPH press C in Field to reach Resources, Terrain, experimental DR, Environment, Black Box, Battery and Route. Terrain needs the Europe atlas. Motion estimates are isolated from real GPS and SOS. Never navigate by DR.
 - Settings > Safety > Field instruments includes Guardian, radio history, phone GPS via the local browser page, environmental limits and battery estimates. No automatic phone location sharing.

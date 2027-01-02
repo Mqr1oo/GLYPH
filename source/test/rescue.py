@@ -8,7 +8,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert z.testzip() is None
     assert b"ODbL" in z.read("GLYPH/FIELD.txt")
     guides = [n for n in z.namelist() if n.startswith("books/")]
-    assert len(guides) == 8
+    assert len(guides) == 24 and all(" EN " in n for n in guides)
     for name in guides:
         body = z.read(name).decode()
         assert "https://" in body and "112" in body

@@ -5,29 +5,20 @@ python tools/rescue.py romania.osm.pbf GLYPH-Field.zip
 import sys
 import struct
 import zipfile
+import json
+from pathlib import Path
 import osmium
 
-SOURCES = [
-    "https://www.redcross.org/take-a-class/first-aid/performing-first-aid/first-aid-steps",
-    "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/earthquake.html",
-    "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/flood.html",
-    "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/fire/if-a-fire-starts.html",
-    "https://www.who.int/news-room/questions-and-answers/item/heatwaves-how-to-stay-cool",
-    "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm.html",
-    "https://home.nps.gov/articles/gtgemergencyplan.htm",
-    "https://www.gov.uk/guidance/the-highway-code/annex-7-first-aid-on-the-road",
-    "https://europa.eu/youreurope/citizens/travel/security-and-emergencies/emergency/index_en.htm"
-]
-BOOKS = [
-    ("Prim ajutor", 0, "Verifica siguranta locului. Verifica daca persoana raspunde, respira normal sau are o hemoragie grava. Cere ajutor la 112. Urmeaza indicatiile dispecerului si actioneaza in limitele pregatirii tale."),
-    ("Cutremur", 1, "In interior, coboara aproape de podea, protejeaza capul si gatul sub o masa solida si tine-te de ea. Stai departe de ferestre. Dupa seism asteapta-te la replici."),
-    ("Inundatii", 2, "Urmareste avertizarile si instructiunile de evacuare. Cauta teren mai inalt fara sa traversezi zone inundate. Nu intra in apa de viitura pe jos sau cu masina."),
-    ("Incendiu", 3, "La incendiu in locuinta, iesi pe o cale sigura, ramai afara si suna la 112. Nu te intoarce dupa obiecte. Spune pompierilor daca lipseste cineva."),
-    ("Caldura si frig", 4, "La canicula cauta un loc racoros si evita efortul in orele fierbinti. Inaintea vremii severe de iarna pregateste apa, alimente si medicamente. Cauta adapost si evita deplasarile periculoase."),
-    ("Ratat pe munte", 6, "Opreste-te si verifica locul pe harta. Daca ai cerut ajutor, transmite coordonatele, ora si reperele. Ramai acolo daca nu exista pericol imediat. Semnalizeaza prezenta."),
-    ("Accident rutier", 7, "Verifica traficul si pericolele inainte sa te apropii. Suna la 112. Transmite drumul, directia, reperul, riscurile si numarul persoanelor. Urmeaza indicatiile operatorului."),
-    ("Comunicatii", 8, "In UE apeleaza 112 pentru urgente. Pregateste pozitia, ora si situatia. GLYPH nu apeleaza 112. SOS radio depinde de receptie. Pe canalul public pozitia este vizibila. Un ACK radio nu confirma ca vine ajutor.")
-]
+GUIDES = json.loads((Path(__file__).resolve().parents[1]/"dashboard/guides-en.json").read_text(encoding="utf-8"))
+
+
+def write_guides(z):
+    for i, guide in enumerate(GUIDES, 1):
+        title = guide["title"]
+        body = title.upper()+" / EU 112\n\n"+guide["body"]+"\n\nFollow local emergency instructions.\n"
+        z.writestr(f"books/{i:02} EN {title}.txt", body+"\n".join(guide["sources"])+"\n")
+
+
 CATEGORIES = ["hospital", "clinic", "pharmacy", "fire_station", "police", "shelter",
               "drinking_water", "fuel", "station", "defibrillator", "rescue"]
 
@@ -77,10 +68,7 @@ if __name__ == "__main__":
             print(CATEGORIES[i], len(group))
             z.writestr(f"GLYPH/P{i:02}.GPO", struct.pack("<4sII", b"GPO1", i, len(group)) +
                        b"".join(struct.pack("<ii", *p) for p in sorted(group)))
-        for i, (title, ref, body) in enumerate(BOOKS):
-            z.writestr(f"books/0{i+1} {title}.txt", title.upper()+" / UE 112\n\n"+body+
-                       "\n\nOrientativ. Prioritate au autoritatile locale.\n"+SOURCES[ref]+
-                       ("\n"+SOURCES[5] if ref == 4 else "")+"\n")
+        write_guides(z)
         z.writestr("GLYPH/FIELD.txt", """Romania. (c) OpenStreetMap contributors via Geofabrik.
 https://www.openstreetmap.org/copyright
 Derived database ODbL 1.0 https://opendatacommons.org/licenses/odbl/1-0/

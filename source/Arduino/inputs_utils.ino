@@ -763,7 +763,12 @@ void handleButtons() {
         else if (pB) {
             switch (MAIN_MENU[mainMenuItem]) {
                 case MI_COMPASS: currentState = PAGE_COMPASS; break;
-                case MI_MAP:   currentState = PAGE_MAP; break;
+                case MI_MAP:
+                    if(mapZoomLevel>=ZOOM_EUROPE) mapZoomLevel=ZOOM_HILLS;
+                    currentState=PAGE_MAP; break;
+                case MI_POLITICAL:
+                    mapZoomLevel=ZOOM_NATIONS;
+                    currentState=PAGE_MAP; break;
                 case MI_RADIO:
                     currentState = PAGE_LORA;
                     radioListen();

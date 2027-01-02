@@ -397,7 +397,7 @@ for (const section of document.querySelectorAll('section.group')) {
 }
 addInfo(fieldEl('card-safety').querySelector('.group-head'),'Safety timer','Check in before time runs out. After a 3-minute warning, GLYPH sends a radio SOS even without your phone. The timer can override Stealth.');
 addInfo(document.querySelector('.comms-top'),'Messages','Public reaches the open channel. Team uses your GLYPH team. Group uses a shared Meshtastic key. Private addresses one node. Verify its ID with the person. A key alone does not prove identity. Sent on air means the radio transmitted. Relayed means another node repeated it. A radio ACK never proves a person read it.');
-addInfo(fieldEl('atlas-europe').querySelector('.group-head'),'Europe on e-paper','Download with internet. Merge both GLYPH folders at the microSD root (1 GB free). In Romania use 200M or 1KM for streets and dashed paths. Insert the card before startup. Open Map and press B. EUROPE shows country codes, POLITICAL shows borders and capitals, CITIES shows towns and regions. Use GPS or a loaded European route for detail. 5KM and 20KM show terrain. W is a reported water point, H a mountain hut. Check water quality and availability locally. Borders and terrain are approximate. Not for marine navigation.');
+addInfo(fieldEl('atlas-europe').querySelector('.group-head'),'Europe on e-paper','Download with internet. Merge both GLYPH folders at the microSD root (1 GB free). In Romania use 200M or 1KM for streets and dashed paths. Insert the card before startup. Open Map and press B. On GLYPH open Political directly from the main menu. Countries work without SD. PREVIEW shows Romania without a GPS marker. B opens Cities using POL2.GLP. 5KM and 20KM show terrain. W is a reported water point, H a mountain hut. Check water quality and availability locally. Borders and terrain are approximate. Not for marine navigation.');
 addInfo(document.querySelector('#tab-files .page-head'),'Offline files','Tracks stay on the phone. SD card and Books use Bluetooth. Save detailed maps before leaving coverage.');
 addInfo(document.querySelector('#tab-control .page-head'),'Settings','Tap a section to expand it or search by name. Connect GLYPH to see supported features. Find the guide and USB install under App.');
 addInfo(fieldEl('offline-note'),'Offline map','Use saved areas and local town search. Automatic routing needs internet. Straight lines may cross obstacles.');
@@ -821,7 +821,7 @@ function returnBudget(elapsed) {
 const situations=['Ajutor / Help','Ratacit / Lost','Ranire / Injury','Blocat / Stranded','Incendiu / Fire','Inundatie / Flood'];
 let helpTarget='', drillStep=0;
 function closeExercises() {
-    fieldEl('drill').close(); fieldEl('help-sheet').close();fieldEl('kit').close();
+    fieldEl('drill').close(); fieldEl('help-sheet').close();fieldEl('kit').close();fieldEl('political-view').close();fieldEl('en-guides').close();
 }
 function openHelpDraft() {
     fieldEl('rescue').close();

@@ -7,10 +7,10 @@
     "app_sha256  checked by the device before it switches to a downloaded image",
     "built       publication date, YYYY-MM-DD"
   ],
-  "version": "02.01.27.6",
+  "version": "02.01.27.7",
   "size": 4194304,
-  "app_size": 1840080,
-  "app_sha256": "4d65077e5dbb6779be385e5a4d8ede391a88341ede917ea3fddbd244e2d3ba70",
+  "app_size": 1875440,
+  "app_sha256": "ba4fdb22e80a261716ec4e51e29ba0b5883a21f86b2d38d9824bfa398bac33b0",
   "built": "2027-01-02",
-  "notes": "Field instruments, terrain profiles, rescue display, resources and experimental motion estimates."
+  "notes": "Political map in main menu, built-in Europe and Romania preview without GPS or SD, expanded book list."
 }

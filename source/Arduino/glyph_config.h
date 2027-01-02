@@ -221,7 +221,7 @@ static const float MAP_ARROW_MIN_KMH = 2.0f;
 
 // --- Books (glyph_books.ino) ---
 #define BOOKS_DIR "/books"
-static const int      MAX_BOOK_FILES          = 24;
+static const int      MAX_BOOK_FILES          = 48;
 static const uint32_t SD_BOOK_MAX_BYTES       = 3145728;  // 3 MB of text, a long novel
 static const int      BOOK_READ_BYTES         = 2048;     // read per page; a page holds far less
 static const int      BOOK_TEXT_TOP           = 14;       // below the slim header

@@ -93,6 +93,27 @@ const server = http
       assert(
         await p.evaluate(async () => (await loadPlaces()).rows.length > 100000),
       );
+      await p.evaluate(()=>switchTab("tab-map"));
+      await snap("atlasbutton");
+      await p.click("#political-open");
+      await p.waitForFunction(()=>fieldEl("border-note").textContent.includes("Romania"));
+      await snap("political");
+      await p.evaluate(async()=>{
+        if(!politicalCache[1].labels.some(l=>l[3]==="ROMANIA"))throw Error("no Romania");
+        for(const level of [0,2]) {
+          await politicalLevel(level);
+          if(!politicalCache[level])throw Error("missing map level");
+        }
+        fieldEl("political-view").close();
+        switchTab("tab-files");setFilesView("books");
+      });
+      await p.click("#en-library button");
+      await p.waitForSelector("#en-topics details");
+      assert.equal(await p.locator("#en-topics details").count(),24);
+      await p.fill("#guide-query","adult cpr");
+      await p.click("#en-topics summary:visible");
+      await snap("firstaid");
+      await p.evaluate(()=>{fieldEl("en-guides").close();switchTab("tab-status")});
       await p.click(".sos-access");
       assert(await p.isDisabled("#rescue-send"));
       await p.evaluate(() => fieldEl("rescue").close());
@@ -467,7 +488,7 @@ const server = http
       await p.waitForTimeout(3000);
       assert((await p.getAttribute("#atlas-europe a.atlas-link:first-of-type","href")).endsWith("GLYPH-Europe.zip"));
       assert((await p.getAttribute("#atlas-europe a.atlas-link:nth-of-type(2)","href")).endsWith("GLYPH-Romania.zip"));
-      assert((await p.getAttribute("#atlas-europe a.atlas-link:last-of-type","href")).endsWith("GLYPH-Field.zip"));
+      assert((await p.getAttribute("#atlas-europe a.atlas-link:last-of-type","href")).endsWith("GLYPH-Field-EN.zip"));
       await snap("files");
       await p.click("#area-list button");
       await p.waitForTimeout(1000);

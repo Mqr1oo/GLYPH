@@ -254,6 +254,7 @@
         </button>
       </div>
 
+      <button id="political-open" onclick="openPolitical()">Political</button>
       <!-- Two grouped glass controls, the way a maps app stacks them. -->
       <div class="map-tools">
         <div class="map-group">
@@ -421,6 +422,7 @@
       <button onclick="markBase()" id="file-base"><svg viewBox="0 0 24 24"><path d="M5 22V3h14l-3 5 3 5H5"/></svg>Set base</button>
     </div>
     <div class="files-view hidden" data-view="maps">
+    <button class="kit-open" onclick="openPolitical()"><span>Political map<small>Europe / countries / cities</small></span><b>&rsaquo;</b></button>
     <section class="group" id="atlas-europe">
       <div class="group-head"><span>GLYPH · microSD</span></div>
       <a class="atlas-link" href="https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Europe.zip">
@@ -431,9 +433,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
         <span>Romania · streets<small>ZIP · 79 MB · extract to card</small></span>
       </a>
-      <a class="atlas-link" href="https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.6/GLYPH-Field.zip">
+      <a class="atlas-link" href="https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.7/GLYPH-Field-EN.zip">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
-        <span>Rescue · Romania<small>ZIP · Resources + 8 guides</small></span>
+        <span>Rescue · Romania<small>ZIP · Resources + 24 English guides</small></span>
       </a>
       <small>GEBCO 2025 · Natural Earth · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></small>
     </section>
@@ -454,6 +456,10 @@
 
     <!-- Carti pentru ecranul e-ink: cateva clasice gata pregatite, plus orice
          .txt sau .epub de pe telefon. Aplicatia le curata si le trimite pe card. -->
+    <section class="group files-view hidden" data-view="books" id="en-library">
+      <button class="kit-open" onclick="openGuides()"><span>First aid &amp; emergencies<small>24 English guides / offline</small></span><b>&rsaquo;</b></button>
+      <a href="https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.7/GLYPH-Guides-EN.zip">Download for microSD</a>
+    </section>
     <section class="group needs-link files-view hidden" data-view="books" id="card-books">
       <div class="group-head"><span>Books for GLYPH</span></div>
       <div class="card">
@@ -1083,6 +1089,26 @@
   <button onclick="this.parentNode.close();openKit('backup')">Phone GPS / last link</button>
   <button id="rescue-med" onclick="this.parentNode.close();showMedical()">Medical card</button>
 </dialog>
+<dialog id="political-view" class="field-sheet">
+  <button class="link-btn" onclick="this.parentNode.close()">Close</button>
+  <h2>Political map</h2>
+  <nav aria-label="Map detail">
+    <button onclick="politicalLevel(0)">Europe</button>
+    <button onclick="politicalLevel(1)">Countries</button>
+    <button onclick="politicalLevel(2)">Cities</button>
+  </nav>
+  <canvas id="borders" role="img" aria-label="Political map of Europe"></canvas>
+  <small id="border-note" role="status"></small>
+  <button onclick="homePolitical()">Recenter</button>
+  <small>Natural Earth / approximate borders</small>
+</dialog>
+<dialog id="en-guides" class="field-sheet">
+  <button class="link-btn" onclick="this.parentNode.close()">Close</button>
+  <h2>First aid &amp; emergencies</h2>
+  <small>EU emergency number 112. Follow dispatcher instructions.</small>
+  <input class="input-box" id="guide-query" type="search" aria-label="Search emergency guides" placeholder="Search guides" oninput="filterGuides()">
+  <div id="en-topics"></div>
+</dialog>
 <dialog id="kit" class="field-sheet">
   <button class="link-btn" onclick="this.parentNode.close()">Close</button><h2>Expedition</h2>
   <details id="kit-guardian"><summary>Guardian</summary>
@@ -1207,5 +1233,6 @@
 <script src="glyph-safety.js"></script>
 <script src="field.js"></script>
 <script src="expedition.js"></script>
+<script src="atlas-view.js"></script>
 </body>
 </html>

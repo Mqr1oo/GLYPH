@@ -1,0 +1,172 @@
+[
+  {
+    "title": "First aid",
+    "body": "Check for danger before approaching. Check response, normal breathing and severe bleeding.\n\nCall 112 for a serious injury or illness. Put the phone on speaker. Ask someone to bring an AED if needed.\n\nFollow the dispatcher. Give care within your training.",
+    "sources": [
+      "https://www.redcross.org/take-a-class/first-aid/performing-first-aid/first-aid-steps"
+    ]
+  },
+  {
+    "title": "Adult CPR",
+    "body": "Adult unresponsive and not breathing normally, including gasping? Call 112 on speaker. Send someone for an AED.\n\nStart chest compressions now. Stack your hands in the centre of the chest. Keep arms straight. Push 5 to 6 cm deep, 100 to 120 times a minute. Allow full recoil.\n\nIf trained and able, give 2 breaths after every 30 pushes. Otherwise continue compressions. Follow the AED prompts. Continue until help takes over, normal breathing returns, you are exhausted or the scene becomes unsafe.",
+    "sources": [
+      "https://www.nhs.uk/conditions/first-aid/cpr/"
+    ]
+  },
+  {
+    "title": "Severe bleeding",
+    "body": "Call 112. Use gloves if available. Press firmly on the bleeding wound with a dressing or clean cloth. Keep pressing.\n\nIf an object is embedded, leave it in place. Press on both sides of it.\n\nKeep the person warm and monitor breathing. Tell the dispatcher if bleeding continues.",
+    "sources": [
+      "https://www.sja.org.uk/first-aid-advice/severe-bleeding/"
+    ]
+  },
+  {
+    "title": "Adult choking",
+    "body": "If coughing effectively, encourage coughing. If unable to speak, cough or breathe, get someone to call 112 immediately.\n\nLean the adult forward. Strike between the shoulder blades with the heel of your hand up to 5 times. Check after each blow.\n\nIf still blocked, give up to 5 abdominal thrusts above the navel and below the breastbone, inward and upward. For pregnancy use chest thrusts instead. Alternate blows and thrusts until clear. If unresponsive and not breathing normally, begin CPR. Seek medical care after thrusts.",
+    "sources": [
+      "https://www.sja.org.uk/first-aid-advice/choking/",
+      "https://www.redcross.org/content/dam/redcross/uncategorized/6/CPro_PM_digital.pdf#page=84"
+    ]
+  },
+  {
+    "title": "Burns",
+    "body": "Get away from the heat safely. Cool a thermal burn under cool running water for 20 minutes. Keep the rest of the person warm.\n\nRemove nearby jewellery or clothes unless stuck. No ice, grease or creams. Cover loosely with a clean non-stick dressing.\n\nCall 112 for a serious, deep, large, electrical or chemical burn, smoke inhalation or breathing difficulty.",
+    "sources": [
+      "https://www.nhs.uk/conditions/burns-and-scalds/treatment/"
+    ]
+  },
+  {
+    "title": "Stroke",
+    "body": "Ask for a smile. Does one side droop? Ask them to raise both arms. Does one fall? Is speech suddenly unclear or unusual?\n\nCall 112 immediately for any sign, even if it passes. Record when symptoms began or when the person was last known well.",
+    "sources": [
+      "https://www.nhs.uk/conditions/stroke/symptoms/"
+    ]
+  },
+  {
+    "title": "Heart attack",
+    "body": "Chest pressure or squeezing, pain spreading to the jaw or arm, sweating or sudden breathlessness can signal a heart attack.\n\nCall 112 immediately. Rest in a supported sitting position. Do not drive yourself. Monitor breathing and follow dispatcher instructions.",
+    "sources": [
+      "https://www.nhs.uk/conditions/heart-attack/symptoms/"
+    ]
+  },
+  {
+    "title": "Anaphylaxis",
+    "body": "Sudden throat or tongue swelling, breathing trouble or collapse after exposure may be anaphylaxis.\n\nUse the person's adrenaline auto-injector immediately as directed. Call 112 and say anaphylaxis.\n\nLie flat. If breathing is difficult, raise the shoulders or slowly sit up. Do not stand or walk. If pregnant, lie on the left side. If no improvement after 5 minutes, use a second injector if available.",
+    "sources": [
+      "https://www.nhs.uk/conditions/anaphylaxis/"
+    ]
+  },
+  {
+    "title": "Seizure",
+    "body": "Time the seizure. Move hazards away, cushion the head and loosen tight neckwear. Do not restrain the person or put anything in their mouth.\n\nAfter shaking stops, check breathing. If breathing normally, turn them on their side and stay with them.\n\nCall 112 for a first seizure, one lasting 5 minutes or longer, repeated seizures without recovery, serious injury or breathing trouble.",
+    "sources": [
+      "https://www.nhs.uk/conditions/what-to-do-if-someone-has-a-seizure-fit/"
+    ]
+  },
+  {
+    "title": "Hypothermia",
+    "body": "Confusion, slow breathing or slurred speech after cold exposure can be an emergency. Call 112.\n\nMove gently to shelter if safe. Replace wet clothing with dry layers. Insulate the head and body. Stay with the person.\n\nDo not rub limbs, give alcohol or use direct intense heat.",
+    "sources": [
+      "https://www.nhs.uk/conditions/hypothermia/"
+    ]
+  },
+  {
+    "title": "Heatstroke",
+    "body": "Confusion, collapse, seizures or very hot skin after heat exposure may mean heatstroke. Call 112 immediately.\n\nMove to a cool place. Remove excess clothing. Cool the skin with cold water and a fan or a cool wet sheet. Stay with the person and check breathing. Give nothing by mouth if confused or unconscious.",
+    "sources": [
+      "https://www.nhs.uk/conditions/heat-exhaustion-heatstroke/"
+    ]
+  },
+  {
+    "title": "Poisoning",
+    "body": "Suspected harmful exposure? Get away from danger and call 112. Symptoms may be delayed.\n\nKeep the container or label for responders if safe. Note the substance, amount and time. Do not cause vomiting or give food or drink. Monitor breathing.",
+    "sources": [
+      "https://www.nhs.uk/conditions/poisoning/"
+    ]
+  },
+  {
+    "title": "Carbon monoxide",
+    "body": "Headache, dizziness or nausea affecting several people indoors can indicate carbon monoxide.\n\nGet outside into fresh air immediately. Call 112 from outside. Do not go back inside until professionals say it is safe.",
+    "sources": [
+      "https://www.nhs.uk/conditions/carbon-monoxide-poisoning/"
+    ]
+  },
+  {
+    "title": "Head injury",
+    "body": "Call 112 for difficulty staying awake, a seizure, new weakness, speech or balance problems, or clear fluid from the ears or nose after a blow.\n\nSeek urgent assessment for vomiting or persistent headache. Do not drive yourself. After a minor injury have an adult stay for at least 24 hours.",
+    "sources": [
+      "https://www.nhs.uk/conditions/head-injury-and-concussion/"
+    ]
+  },
+  {
+    "title": "Asthma attack",
+    "body": "Sit upright. Use your prescribed reliever according to your asthma action plan.\n\nCall 112 if breathing worsens, you cannot speak normally, there is no inhaler or the prescribed rescue treatment is not helping. Do not drive yourself.",
+    "sources": [
+      "https://www.nhs.uk/conditions/asthma/asthma-attack/"
+    ]
+  },
+  {
+    "title": "Snake bite",
+    "body": "Move away from the snake. Call 112. Stay calm and still. Keep the bitten limb still and remove rings or tight items before swelling develops.\n\nDo not cut or suck the bite, apply a tight band or try to capture the snake.",
+    "sources": [
+      "https://www.nhs.uk/conditions/snake-bites/"
+    ]
+  },
+  {
+    "title": "Nosebleed",
+    "body": "Sit and lean forward. Pinch the soft part of the nose just above the nostrils for 10 to 15 minutes without checking. Breathe through the mouth.\n\nSeek urgent care if bleeding continues. Call 112 for severe bleeding, faintness or breathing problems.",
+    "sources": [
+      "https://www.nhs.uk/conditions/nosebleed/"
+    ]
+  },
+  {
+    "title": "Earthquake",
+    "body": "Indoors, get low. Protect your head and neck under a strong table if possible. Hold on until shaking stops. Stay away from glass.\n\nExpect aftershocks. Avoid damaged structures. Follow local warnings.",
+    "sources": [
+      "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/earthquake.html"
+    ]
+  },
+  {
+    "title": "Flood",
+    "body": "Follow evacuation orders. Move toward higher ground by a safe route. Never walk or drive through floodwater. Keep clear of fallen power lines.",
+    "sources": [
+      "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/flood.html"
+    ]
+  },
+  {
+    "title": "House fire",
+    "body": "Use a safe exit immediately. Stay low under smoke. Stay outside and call 112. Tell firefighters if anyone is missing. Do not go back for belongings.",
+    "sources": [
+      "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/fire/if-a-fire-starts.html"
+    ]
+  },
+  {
+    "title": "Heat and cold",
+    "body": "In heat, use shade and cooler rooms. Avoid strenuous activity in the hottest hours. Check on vulnerable people.\n\nBefore winter storms, prepare water, food, medication and insulation. Seek shelter and avoid hazardous travel.",
+    "sources": [
+      "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/extreme-heat.html",
+      "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm.html"
+    ]
+  },
+  {
+    "title": "Lost outdoors",
+    "body": "Stop and check the map. Give rescuers your coordinates, fix time and nearby landmarks. Signal your presence. After reporting your position, stay there unless in immediate danger.",
+    "sources": [
+      "https://home.nps.gov/articles/gtgemergencyplan.htm"
+    ]
+  },
+  {
+    "title": "Road crash",
+    "body": "Check for traffic, fire and other risks before approaching. Call 112. Give the road, direction, nearest marker, hazards and number of casualties. Follow dispatcher instructions.",
+    "sources": [
+      "https://www.gov.uk/guidance/the-highway-code/annex-7-first-aid-on-the-road"
+    ]
+  },
+  {
+    "title": "Emergency calls",
+    "body": "Call 112 in the EU. Report the incident, exact location, time, hazards and number of people. Answer questions and follow instructions.\n\nGLYPH radio SOS does not dial 112. A radio acknowledgement does not mean help is coming. Public messages expose your location.",
+    "sources": [
+      "https://europa.eu/youreurope/citizens/travel/security-and-emergencies/emergency/index_en.htm"
+    ]
+  }
+]

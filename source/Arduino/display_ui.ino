@@ -831,6 +831,7 @@ static void drawMenuIcon(MainMenuId id, int x, int y, int size, uint16_t c) {
             rrect(4, 1, 8, 14, 1.5f);
             line(7, 12.5f, 9, 12.5f);
             break;
+        case MI_POLITICAL:
         case MI_LANG:     // a globe
             circle(8, 8, 7);
             line(1, 8, 15, 8);
@@ -887,6 +888,7 @@ static String menuItemState(MainMenuId id) {
             return (int)currentPowerMode < POWER_MODE_COUNT ? m[(int)currentPowerMode] : "";
         }
         case MI_PHONE: return deviceConnected ? "LINKED" : "NOT LINKED";
+        case MI_POLITICAL: return "EUROPE";
         case MI_LANG:  return langNames[currentLang];
         case MI_UTC: {
             char b[12];
@@ -911,6 +913,7 @@ void renderMenuMain() {
     const char* titles[MAIN_MENU_COUNT];
     for (int i = 0; i < MAIN_MENU_COUNT; i++) {
         switch (MAIN_MENU[i]) {
+            case MI_POLITICAL: titles[i] = currentLang==0 ? "Politica" : "Political"; break;
             case MI_MAP:   titles[i] = tr_map[currentLang]; break;
             case MI_RADIO: titles[i] = tr_radio[currentLang]; break;
             case MI_BOOKS: titles[i] = tr_books[currentLang]; break;
