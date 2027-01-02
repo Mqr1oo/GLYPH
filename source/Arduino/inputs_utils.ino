@@ -819,7 +819,8 @@ void handleButtons() {
     else if (currentState == PAGE_PEOPLE) handlePeopleButtons(pA, pB, pC);
     else if (currentState == PAGE_MEDICAL && (pA || pB || pC)) {
         if(medicalPrompt) {
-            if(pB && !pA && !pC) handleMedicalCommand(standbyMedical?"CMD_MEDIDLE:0":"CMD_MEDIDLE:1");
+            if(pB && !pA && !pC) handleMedicalCommand(standbyMedical?"CMD_MEDIDLE:0":"CMD_MEDIDLE:2");
+            if(pC && !pA && !pB) handleMedicalCommand(standbyGps?"CMD_MEDIDLE:1":standbyMedical?"CMD_MEDIDLE:2":"CMD_MEDIDLE:1");
             medicalPrompt=false;
         } else if(pC) medicalPrompt=true;
         else currentState=PAGE_MENU_MAIN;

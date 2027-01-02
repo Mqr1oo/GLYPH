@@ -244,6 +244,9 @@ function resetField() {
     clearTimeout(medIdleTimer);
     fieldEl('med-idle-row').classList.add('hidden');
     fieldEl('med-idle').checked=false;
+    fieldEl('med-gps-row').classList.add('hidden');
+    delete fieldEl('med-gps').dataset.supported;
+    fieldEl('med-gps').checked=false;
     fieldState = null;
     clearTimeout(fieldPending?.timer);
     fieldPending = null;

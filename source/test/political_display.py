@@ -16,7 +16,7 @@ src = root / "Arduino"
 ui = (src / "display_ui.ino").read_text(encoding="utf-8")
 header = ui[:ui.index("// Scale bar")]
 fonts = {}
-for k, size in enumerate((8, 8, 10, 11, 12, 14)):
+for k, size in enumerate((8, 8, 10, 11, 12, 14, 32)):
     try:
         fonts[k] = ImageFont.truetype("consola.ttf" if k < 3 else "arialbd.ttf", size)
     except OSError:
@@ -55,6 +55,26 @@ def render(level, fix, card):
         assert "ROMANIA" in cmds
     if level == 8:
         assert ("Brasov" if card else "Insert microSD") in cmds
+    if level == 1:
+        assert "STANDBY" in cmds and "CALL   Emergency contact" in cmds
+        assert ("45.66000,25.60000" in cmds) == bool(fix)
+        assert ("14:36Z UTC" in cmds) == bool(fix)
+        assert ("ALT 852m" in cmds) == bool(fix)
+        assert ("NO VALID FIX" in cmds) != bool(fix)
+        if not card:
+            assert cmds.count("ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890XY") == 2
+        for line in cmds.splitlines():
+            if line.startswith("text "):
+                _, x, y, _, font, content = line.split(" ", 5)
+                assert int(x)+len(content)*(5 if font == "1" else 6) <= 250
+                assert int(y) <= 121
+        return im.tobytes()
+    if level == 0:
+        assert "STANDBY" in cmds and "100%" in cmds and "12 " in cmds
+        assert ("-12.3 C" if card else "-- C") in cmds
+        assert ("82% RH" if card else "--% RH") in cmds
+        assert ("GPS FIX" if fix else "NO FIX") in cmds
+        return im.tobytes()
     assert ("ring " in cmds) == bool(fix and card)
     return im.tobytes()
 
@@ -63,6 +83,13 @@ with tempfile.TemporaryDirectory() as work:
     d = Path(work)
     (d / "GLYPH").mkdir()
     (d / "GLYPH/POL2.GLP").write_bytes((root / "test/atlas/political2.glp").read_bytes())
+    sleep = (src / "sleep_standby.ino").read_text(encoding="utf-8")
+    snapshot = sleep[sleep.index("static void renderStandbySnapshot"):sleep.index("void evaluateSleep(")]
+    for private in ("medField", "myName", "fieldFix", "getGpsPosition"):
+        assert private not in snapshot
+    medical = (src / "glyph_medical.ino").read_text(encoding="utf-8")
+    rescue = medical[medical.index("static void rescueRows"):medical.index("// English labels")]
+    (d / "standby.inc").write_text(snapshot+rescue, encoding="utf-8")
     (d / "header.inc").write_text(header, encoding="utf-8")
     (d / "main.cpp").write_text((root / "test/political_display.cpp.in").read_text(), encoding="utf-8")
     exe = d / "panel.exe"
@@ -70,6 +97,10 @@ with tempfile.TemporaryDirectory() as work:
     if os.environ.get("ZIG"):
         compiler = [os.environ["ZIG"], "c++", "-nostdlib++"]
     subprocess.run(compiler + ["-std=c++17", "-I", str(src), str(d/"main.cpp"), "-o", str(exe)], check=True)
+    render(1, 1, 1)
+    render(1, 0, 0)
+    render(0, 0, 0)
+    render(0, 1, 1)
     for level in (6, 7):
         assert render(level, 0, 0) == render(level, 0, 1)
     render(7, 1, 1)

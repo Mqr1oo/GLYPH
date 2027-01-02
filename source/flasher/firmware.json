@@ -7,10 +7,10 @@
     "app_sha256  checked by the device before it switches to a downloaded image",
     "built       publication date, YYYY-MM-DD"
   ],
-  "version": "02.01.27.8",
+  "version": "02.01.27.9",
   "size": 4194304,
-  "app_size": 1875280,
-  "app_sha256": "f39a9e70469635ec0ce866de9133ab1c700b5723f9ea18a1a34259b0c5588c54",
+  "app_size": 1880368,
+  "app_sha256": "da41243cfab83fd80bd6d0414c5eea80c245bd9c9a3e51cf7fee9c236cfd72a0",
   "built": "2027-01-02",
-  "notes": "E-paper political map fix. The header now draws before the borders, labels and location marker."
+  "notes": "Optional standby Medical ID with last GPS, contact, altitude and UTC. Menu categories and Wi-Fi update improvements."
 }

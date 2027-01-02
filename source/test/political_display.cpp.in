@@ -34,8 +34,19 @@ struct Storage{File open(const char *p,const char* m){File a;a.f=fopen(p+1,m);re
 #define min(a,b) ((a)<(b)?(a):(b))
 struct String{
     char buf[128];
+    String(int n){snprintf(buf,sizeof(buf),"%d",n);}
+    String(float n,int places){snprintf(buf,sizeof(buf),"%.*f",places,n);}
     String(const char* x=""){snprintf(buf,sizeof(buf),"%s",x);}
     const char* c_str()const{return buf;}
+    String substring(int i,int j=127)const{
+        String result(buf+i);
+        if(j>=i && j-i<128)result.buf[j-i]=0;
+        return result;
+    }
+    int indexOf(char c,int start)const{
+        auto p=strchr(buf+start,c);
+        return p?int(p-buf):-1;
+    }
     int length()const{return (int)strlen(buf);}
     bool startsWith(const char *s)const{return !strncmp(buf,s,strlen(s));}
     bool operator==(const char *s)const{return !strcmp(buf,s);}
@@ -44,6 +55,7 @@ struct String{
 };
 String operator+(String a,String b){a+=b;return a;}
 struct Display{
+    void drawFastHLine(int x,int y,int w,int c){drawLine(x,y,x+w-1,y,c);}
     int width(){return 250;}
     void fillScreen(int c){printf("clear %d\n",c);}
     void drawPixel(int x,int y,int c){printf("pixel %d %d %d\n",x,y,c);}
@@ -79,8 +91,33 @@ String healthBadge(){return "";}
 void getGpsPosition(double&lat,double&lon){lat=45.66;lon=25.60;}
 #include "header.inc"
 #include "zz_world.ino"
+#define u8g2_font_helvB24_tf 6
+int currentLang=1;
+bool sht_ok=true;
+unsigned envAt=0;
+float currentTemp=-12.3,currentHum=82;
+float batteryTrustedVoltage(){return 4.2;}
+int getBatteryPercent(){return 100;}
+#include "glyph_medical_core.h"
+const char *fieldFix="", *fixInfo="ALT 852m  ACC ~8m";
+String medField(int f){
+    const char* values[]={"ALEX SAMPLE","A+","Penicillin, peanuts","Asthma / inhaler in front pocket","Emergency contact +1 202 555 0142"};
+    if(!sdDetected && (f==MED_ALLERGY || f==MED_CONDITION))
+        return "12345678901234567890123456789012345678ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890XY";
+    return values[f];
+}
+#include "standby.inc"
 int main(int argc,char**argv){
     if(argc!=4)return 2;
     fixTest=atoi(argv[2]);sdDetected=atoi(argv[3]);
-    renderPolitical(atoi(argv[1]));
+    if(atoi(argv[1])==1){
+        if(fixTest)fieldFix="LAST 45.66000,25.60000 2027-01-02 14:36Z";
+        display.fillScreen(GxEPD_WHITE);
+        renderRescueCard();
+    }else if(atoi(argv[1])==0){
+        currentLang=fixTest?0:1;
+        envAt=sdDetected?0u-1000u:0u-40000u;
+        unreadMsgs=12;
+        renderStandbySnapshot();
+    }else renderPolitical(atoi(argv[1]));
 }

@@ -905,7 +905,13 @@ static String menuItemState(MainMenuId id) {
 // The main menu: a list with icons on the left, and on the right the chosen
 // item big, with what it is at now and where it sits in the list.
 void renderMenuMain() {
-    drawHeader("GLYPH", false);
+    const MainMenuId focus = MAIN_MENU[mainMenuItem];
+    const bool ro = currentLang == 0;
+    const char *section = (focus == MI_MAP || focus == MI_POLITICAL || focus == MI_COMPASS || focus == MI_TRIP)
+        ? (ro ? "TEREN" : "FIELD") : (focus == MI_RADIO || focus == MI_PEOPLE || focus == MI_TEAM)
+        ? "RADIO" : (focus == MI_SAFE || focus == MI_MED) ? (ro ? "AJUTOR" : "SAFETY")
+        : (focus == MI_CLOCK || focus == MI_BOOKS) ? (ro ? "UNELTE" : "TOOLS") : (ro ? "SETARI" : "SETUP");
+    drawHeader(section, false);
     const int scrW = display.width(), scrH = GLASS_H;
     const bool isPortrait = (scrW < 200);
     String teamLabel = String(tr_team[currentLang]) + ": " + myTeam;
@@ -998,6 +1004,10 @@ void renderMenuMain() {
         u8g2Fonts.print(state);
     }
     // The selected item and position in the menu.
+    String indexText = String(mainMenuItem+1)+" / "+MAIN_MENU_COUNT;
+    u8g2Fonts.setFont(u8g2_font_5x7_tf);
+    u8g2Fonts.setCursor(px+(pw-u8g2Fonts.getUTF8Width(indexText.c_str()))/2,py+76);
+    u8g2Fonts.print(indexText);
     const int track = pw - 16;
     display.drawFastHLine(px + 8, py + ph - 10, track, GxEPD_BLACK);
     display.fillRoundRect(px + 8 + (track - 9)*mainMenuItem/(totalItems-1), py+ph-12, 9,5,2,GxEPD_BLACK);

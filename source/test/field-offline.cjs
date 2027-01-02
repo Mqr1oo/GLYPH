@@ -448,6 +448,14 @@ const server = http
       await p.waitForFunction(()=>lines.includes("CMD_MEDIDLE:1"));
       await p.evaluate(()=>rx("SYS_MEDIDLE:1"));
       assert(await p.isChecked("#med-idle"));
+      assert(!await p.isVisible("#med-gps-row"));
+      await p.evaluate(()=>rx("SYS_MEDGPS:0"));
+      await p.click("#med-gps");
+      assert(!await p.evaluate(()=>lines.includes("CMD_MEDIDLE:2")));
+      await p.click("#confirm-btn");
+      await p.waitForFunction(()=>lines.includes("CMD_MEDIDLE:2"));
+      await p.evaluate(()=>{rx("SYS_MEDIDLE:1");rx("SYS_MEDGPS:1")});
+      assert(await p.isChecked("#med-gps"));
       if (process.env.QA_SHOTS) {
         await p.locator("#card-medical").evaluate(el => el.scrollIntoView({block:"center"}));
         await p.waitForTimeout(3500);
@@ -457,6 +465,7 @@ const server = http
       await p.waitForFunction(()=>lines.includes("CMD_MEDIDLE:0"));
       await p.evaluate(()=>rx("SYS_MEDIDLE:0"));
       assert(!await p.isChecked("#med-idle"));
+      assert(!await p.isVisible("#med-gps-row"));
       await p.click("#card-medical .info-dot");
       assert(await p.isVisible("#field-info"));
       await p.keyboard.press("Escape");
@@ -533,6 +542,20 @@ const server = http
         if (!lines.includes("/dm !00000001 OK")) throw Error("legacy");
       });
       await p.evaluate(() => {
+        ota = { pct: 0 };
+        noteOtaSize(1024000);
+        ota.dlStart -= 5000;
+        noteOtaProgress(50);
+        noteOtaProgress(NaN);
+        noteOtaProgress(10);
+        const status = () => document.getElementById("ota-name").innerText;
+        if (ota.pct !== 50 || !status().includes("KiB/s")) throw Error(status());
+        noteOtaProgress(100);
+        if (!status().includes("Checking")) throw Error(status());
+        otaOnLinkLost();
+        if (ota.expectReboot) throw Error("unverified image marked ready");
+        clearTimeout(ota.timer);
+        ota = null;
         switchTab("tab-status");
         userDisconnected = true;
         onDisconnected();

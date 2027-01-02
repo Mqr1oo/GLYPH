@@ -869,6 +869,8 @@ function wotaErrorText(code) {
     // No connection at all: most often too little memory for HTTPS next to Bluetooth.
     if (/\(FREE \d+ KB\)/.test(c)) return 'GLYPH could not open the site (' + c.toLowerCase() + '). Shut GLYPH down from Control, turn it on with its button, connect and try again';
     return ({
+        'DEVICE BUSY': 'GLYPH prioritised a safety timer, alert, recording or transfer. Update later when idle.',
+        'LOW POWER': 'Charge GLYPH before updating.',
         'ALREADY RUNNING':  'an update is already running on GLYPH',
         'NO SECOND SLOT':   'GLYPH has a single application partition, so it cannot update itself. Flash it once over USB with the two-slot table.',
         'BAD ARGS':         'GLYPH could not read the network details it was sent',
@@ -4435,8 +4437,8 @@ function otaSlotBlocked() {
             'The firmware it runs (<b>' + escapeHtml(deviceVersion || '?') + '</b>) is '
           + 'older than updates over Wi-Fi, so it would not understand the request.'
           + '<br><br><b>It needs a cable once.</b> On a computer open ' + FLASHER_LINK + ', '
-          + 'connect GLYPH over USB and write the published build. From then on it '
-          + 'updates itself.');
+          + 'connect GLYPH over USB and write the published build. Then start Wi-Fi updates '
+          + 'from this screen.');
         return true;
     }
     if (otaSlotOk !== false) return false;
@@ -4444,8 +4446,8 @@ function otaSlotBlocked() {
         'Its partition table has a single application slot, so there is '
       + 'nowhere to write an update except over the firmware that is running.'
       + '<br><br>Flash it once over USB from ' + FLASHER_LINK + ' with the current '
-      + 'build - it carries the two-slot table - and from then on GLYPH updates '
-      + 'itself over Wi-Fi.');
+      + 'build - it carries the two-slot table - then start Wi-Fi updates '
+      + 'from this screen.');
     return true;
 }
 
@@ -4458,8 +4460,8 @@ function openWifiForm() {
         document.getElementById('wifi-remember').checked = !!pass;
     } catch (e) {}
     document.getElementById('wifi-note').innerHTML =
-        'GLYPH needs a <b>2.4 GHz</b> network with internet. The password goes to it '
-      + 'once over Bluetooth, is used to join, and is never stored on the device.'
+        'Use <b>2.4 GHz</b> with internet. Keep your hotspot on. '
+      + 'After download starts, Bluetooth only tracks progress and lets you stop.'
       + (otaProto >= 2 && pendingFirmware && pendingFirmware.sha
           ? ' The download is checked against the published SHA-256 before GLYPH switches to it.'
           : '');
@@ -4483,7 +4485,11 @@ let pendingFirmware = null;      // { url, len, sha } from checkPublishedImage
 async function startWifiUpdate() {
     if (!isConnected) { showToast('Connect to GLYPH first', 'warning'); return; }
     if (ota) { showToast('An update is already running', 'warning'); return; }
-    if (otaSlotBlocked() || !pendingFirmware) return;
+    if (!otaCapsKnown || otaSlotBlocked() || !pendingFirmware) return;
+    if (otaProto >= 2 && !/^[0-9a-f]{64}$/i.test(pendingFirmware.sha || '')) {
+        showAlert('Missing checksum', 'Refresh the published build or update via USB.');
+        return;
+    }
 
     const ssid = document.getElementById('wifi-ssid').value.trim();
     const pass = document.getElementById('wifi-pass').value;
@@ -4583,6 +4589,7 @@ function noteOtaState(text) {
 function noteOtaSize(bytes) {
     if (!ota) return;
     ota.total = bytes;
+    ota.dlStart = Date.now();
     ota.linkLost = false;
     setOtaText('downloading ' + Math.round(bytes / 1024) + ' KB…');
     armOtaTimeout(60000);
@@ -4590,13 +4597,18 @@ function noteOtaSize(bytes) {
 
 function noteOtaProgress(pct) {
     if (!ota) return;
+    if (!Number.isFinite(pct) || pct < ota.pct || pct > 100) return;
     ota.pct = pct;
     ota.linkLost = false;
     if (!ota.dlStart) ota.dlStart = Date.now();
     document.getElementById('ota-fill').style.width = pct + '%';
     const elapsed = (Date.now() - ota.dlStart) / 1000;
     const left = pct > 5 && elapsed > 2 ? Math.round(elapsed * (100 / pct - 1)) : 0;
-    setOtaText('downloading — ' + pct + '%' + (left ? ' · ~' + left + 's left' : ''));
+    const speed = elapsed >= 2 && pct > 0 && ota.total > 0
+        ? Math.round(ota.total * pct / (100 * 1024 * elapsed)) : 0;
+    setOtaText(pct === 100 ? '100% · Checking firmware…'
+        : pct + '% · Wi-Fi' + (speed ? ' · ' + speed + ' KiB/s' : '')
+          + (left ? ' · ~' + left + 's left' : ''));
     armOtaTimeout(60000);
 }
 
@@ -4612,10 +4624,10 @@ function noteOtaDone() {
 
 function otaOnLinkLost() {
     if (!ota) return;
-    if (ota.pct >= 100) ota.expectReboot = true;
+    // Only the device can confirm that verification succeeded.
     ota.linkLost = true;
     setOtaText(ota.expectReboot ? 'restarting into the new firmware…'
-                                : 'Bluetooth dropped — GLYPH keeps downloading on its own…');
+                                : 'Bluetooth offline · Keep Wi-Fi on and reconnect to check the version.');
     armOtaTimeout(120000);
 }
 
@@ -4912,7 +4924,7 @@ function renderFirmwareState() {
     if (otaUnsupported()) {
         cls = 'behind';
         note = 'The firmware on GLYPH is older than updates over Wi-Fi. Flash it '
-             + 'once over USB from the flasher page; after that it updates itself.';
+             + 'once over USB from the flasher page; then start Wi-Fi updates here.';
     } else if (deviceLegacy) {
         cls = 'behind';
         note = 'The device did not answer with a version, so it is on a build '
@@ -5036,11 +5048,8 @@ async function updateFromSite() {
     showConfirm('Update over Wi-Fi',
         'GLYPH will join a Wi-Fi network, download version <b>'
       + escapeHtml(siteFirmware.version) + '</b> ('
-      + Math.round((chk.len || 0) / 1024) + ' KB) itself, and restart into it.'
-      + '<br><br>It takes well under a minute. The phone only passes on the '
-      + 'network and the address — it does not carry the file.'
-      + '<br><br>If anything interrupts it, the device keeps the firmware it '
-      + 'has now.', openWifiForm);
+      + Math.round((chk.len || 0) / 1024) + ' KiB) and restart.'
+      + '<br><br>Update while idle. Allow a few minutes, then reconnect to check the version.', openWifiForm);
 }
 
 // =====================================================================

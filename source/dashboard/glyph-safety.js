@@ -69,28 +69,45 @@ const medSaved = ['', '', '', '', ''];          // as GLYPH has them
 
 let medIdleTimer;
 function changeMedIdle(box) {
+    const gps=box.id==='med-gps';
     const on=box.checked;
+    const mode=gps ? (on?2:1) : Number(on);
     box.checked=!on;
     const set=async()=>{
         if (!isConnected || !deviceCaps.has('med')) return;
+        if(gps && (!document.getElementById('med-idle').checked ||
+            document.getElementById('med-gps-row').classList.contains('hidden'))) return;
         box.disabled=true;
         clearTimeout(medIdleTimer);
         medIdleTimer=setTimeout(()=>{
             box.disabled=false;
             showToast('Check the standby setting on GLYPH','warning');
         },5000);
-        if (!await sendCmd('CMD_MEDIDLE:'+Number(on))) {
+        if (!await sendCmd('CMD_MEDIDLE:'+mode)) {
             clearTimeout(medIdleTimer); box.disabled=false;
         }
     };
-    if(on) showConfirm('Show medical card in standby?', 'Anyone nearby can read the saved card while GLYPH is asleep.',set,'Show card');
+    if(gps && on) showConfirm('Show last GPS in standby?', 'Anyone near GLYPH can read your medical card, last reliable position and UTC time. The position may be old. Low-battery GPS is a separate setting.',set,'Include GPS');
+    else if(on) showConfirm('Show medical card in standby?', 'Anyone nearby can read the saved card while GLYPH is asleep.',set,'Show card');
     else set();
 }
 function medLine(val) {
+    if (/^SYS_MEDGPS:[01]$/.test(val)) {
+        const gps=document.getElementById('med-gps');
+        gps.dataset.supported='1';
+        gps.disabled=false;
+        gps.checked=val.endsWith(':1');
+        document.getElementById('med-gps-row').classList.toggle('hidden',!document.getElementById('med-idle').checked);
+        return true;
+    }
     if (/^SYS_MEDIDLE:[01]$/.test(val)) {
         const box=document.getElementById('med-idle');
         clearTimeout(medIdleTimer); box.disabled=false;
         box.checked=val.endsWith(':1');
+        const gps=document.getElementById('med-gps');
+        gps.disabled=false;
+        if(!box.checked) gps.checked=false;
+        document.getElementById('med-gps-row').classList.toggle('hidden',!box.checked || !gps.dataset.supported);
         document.getElementById('med-idle-row').classList.remove('hidden');
         return true;
     }

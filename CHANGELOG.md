@@ -1,5 +1,15 @@
 # What's new in GLYPH
 
+## Firmware 02.01.27.9 and Android 1.3.2 update
+
+Added a standby snapshot and menu categories with an item counter. Wi-Fi updates use larger reads, report crossed progress steps and give priority to active alerts. Android shows average throughput and separates download completion from verification.
+
+Enable Show in standby, then Include last GPS in the medical card settings. Check the UTC time. The position is a snapshot.
+
+![Simulated Medical ID with fictional data](docs/images/standby-medical.png)
+
+[Standard standby simulation](docs/images/standby-private.png)
+
 ## Firmware 02.01.27.8 and Android 1.3.2 update
 
 Fixed the blank political map on e-paper. The header now draws first. Use the Political item directly after Map on GLYPH. The phone retains the offline English guide library and SD downloads.

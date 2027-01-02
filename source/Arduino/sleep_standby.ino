@@ -169,6 +169,48 @@ static void standbyNap() {
     vTaskDelay(pdMS_TO_TICKS(naps % 10 == 0 ? 8 : 1));
 }
 
+// A single snapshot. No periodic refresh, identity or location on this screen.
+static void renderStandbySnapshot() {
+    const int w = display.width();
+    const bool ro = currentLang == 0;
+    const bool sample = sht_ok && envAt && millis()-envAt < 30000 &&
+        isfinite(currentTemp) && isfinite(currentHum) && currentHum >= 0 && currentHum <= 100;
+    display.fillScreen(GxEPD_WHITE);
+    display.fillRect(0,0,w,21,GxEPD_BLACK);
+    u8g2Fonts.setForegroundColor(GxEPD_WHITE);
+    u8g2Fonts.setBackgroundColor(GxEPD_BLACK);
+    u8g2Fonts.setFont(u8g2_font_helvB08_tf);
+    u8g2Fonts.setCursor(7,15);
+    u8g2Fonts.print("GLYPH  /  STANDBY");
+    u8g2Fonts.setCursor(w-85,15);
+    u8g2Fonts.print(ro ? "LA INTRARE" : "SNAPSHOT");
+    u8g2Fonts.setForegroundColor(GxEPD_BLACK);
+    u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
+    display.drawLine(107,29,107,79,GxEPD_BLACK);
+    u8g2Fonts.setCursor(8,39);
+    u8g2Fonts.print(ro ? "BATERIE" : "BATTERY");
+    u8g2Fonts.setCursor(119,39);
+    u8g2Fonts.print(ro ? "SENZOR CARCASA" : "CASE SENSOR");
+    u8g2Fonts.setFont(u8g2_font_helvB24_tf);
+    u8g2Fonts.setCursor(6,74);
+    u8g2Fonts.print(batteryTrustedVoltage()>0.5f ? String(getBatteryPercent())+"%" : String("--"));
+    u8g2Fonts.setFont(u8g2_font_helvB12_tf);
+    u8g2Fonts.setCursor(119,60);
+    u8g2Fonts.print(sample ? String(currentTemp,1)+" C" : String("-- C"));
+    u8g2Fonts.setFont(u8g2_font_6x12_tf);
+    u8g2Fonts.setCursor(119,77);
+    u8g2Fonts.print(sample ? String(currentHum,0)+"% RH" : String("--% RH"));
+    display.drawFastHLine(6,85,w-12,GxEPD_BLACK);
+    u8g2Fonts.setCursor(8,100);
+    u8g2Fonts.print(sdDetected ? "SD OK" : (ro ? "FARA SD" : "NO SD"));
+    u8g2Fonts.setCursor(83,100);
+    u8g2Fonts.print(liveGnssFix() ? "GPS FIX" : "NO FIX");
+    u8g2Fonts.setCursor(165,100);
+    u8g2Fonts.print(String(unreadMsgs)+(ro ? " NOI" : " NEW"));
+    u8g2Fonts.setCursor(8,116);
+    u8g2Fonts.print(ro ? "Orice buton pentru trezire" : "Press any button to wake");
+}
+
 void evaluateSleep() {
    
     bool manualShutdown = (raw_A && raw_B && raw_C);
@@ -226,26 +268,13 @@ void evaluateSleep() {
         // a STANDBY box. Any button brings the same page back.
         const bool keepPage = (currentState == PAGE_READER);
         currentState = STANDBY_MODE;
-        if (standbyMedical && medicalFilled()) {
+        if (standbyMedical && (medicalFilled() || standbyGps)) {
             display.setRotation(currentScreenRotation);
             renderMedical();
             display.update();
         } else if (!keepPage) {
-            display.setRotation(currentScreenRotation); 
-            display.fillScreen(GxEPD_WHITE);
-            display.update(); 
-
-            int rectW = 160; 
-            int rectH = 50; 
-            display.fillRoundRect((display.width() - rectW)/2, (GLASS_H - rectH)/2, rectW, rectH, 8, GxEPD_BLACK);
-            u8g2Fonts.setForegroundColor(GxEPD_WHITE); 
-            u8g2Fonts.setBackgroundColor(GxEPD_BLACK); 
-            u8g2Fonts.setFont(u8g2_font_helvB12_tf);
-
-            int sw = u8g2Fonts.getUTF8Width(tr_standby[currentLang]); 
-            u8g2Fonts.setCursor((display.width() - sw)/2, (GLASS_H - rectH)/2 + 30); 
-            u8g2Fonts.print(tr_standby[currentLang]);
-
+            display.setRotation(currentScreenRotation);
+            renderStandbySnapshot();
             display.update();
         }
 

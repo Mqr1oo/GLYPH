@@ -115,6 +115,7 @@ static void beginWifiOta(const String &ssid, const String &pass,
 
     WiFi.persistent(false);          // no writing the password into flash
     WiFi.mode(WIFI_STA);
+    WiFi.setSleep(false); // Wi-Fi is powered off again in wotaCleanup.
     WiFi.begin(ssid.c_str(), pass.length() ? pass.c_str() : NULL);
 
     wotaState   = WOTA_CONNECTING;
@@ -281,6 +282,9 @@ static String wotaShaHex() {
 void serviceWifiOta() {
     if (wotaState == WOTA_IDLE) return;
 
+    if (sosArmed() || safetyOn() || tripAlert || tripImpactPending || isRecording ||
+        uploadBusy() || fileTransferBusy()) { abortWifiOta("DEVICE BUSY"); return; }
+    if (batteryLow() && !batteryCharging()) { abortWifiOta("LOW POWER"); return; }
     pingActivity();      // no standby and no screen sleep mid-update
 
     if (wotaState == WOTA_CONNECTING) {
@@ -300,7 +304,7 @@ void serviceWifiOta() {
     WiFiClient *stream = wotaHttp->getStreamPtr();
     if (!stream) { abortWifiOta("STREAM LOST"); return; }
 
-    uint8_t buf[WOTA_READ_CHUNK];
+    static uint8_t buf[WOTA_READ_CHUNK];
     uint32_t budget = WOTA_BYTES_PER_LOOP;
 
     while (budget > 0 && wotaGot < wotaTotal) {
@@ -320,7 +324,7 @@ void serviceWifiOta() {
     }
 
     const int pct = wotaTotal ? (int)((uint64_t)wotaGot * 100 / wotaTotal) : 0;
-    if (pct != wotaLastPct && pct % 5 == 0) {
+    if (wotaLastPct < 0 || pct / 5 > wotaLastPct / 5) {
         wotaLastPct = pct;
         notifyPhone("SYS_WOTA:" + String(pct));
     }

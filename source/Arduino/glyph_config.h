@@ -162,7 +162,7 @@ static const unsigned long WOTA_TOTAL_TIMEOUT_MS = 180000;
 // Cat se citeste intr-o singura trecere prin loop(). Fara plafon, descarcarea
 // ar tine bucla ocupata zeci de secunde: butoanele nu ar mai raspunde si
 // watchdog-ul ar reporni aparatul chiar in mijlocul scrierii in flash.
-static const size_t   WOTA_READ_CHUNK     = 1024;
+static const size_t   WOTA_READ_CHUNK     = 4096;
 static const uint32_t WOTA_BYTES_PER_LOOP = 8192;
 
 // --- Route upload from the phone ---

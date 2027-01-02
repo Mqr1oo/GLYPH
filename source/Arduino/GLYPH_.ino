@@ -47,7 +47,7 @@
 // aplicatia compara acest numar cu cel de pe site ca sa spuna daca aparatul a
 // ramas in urma. Doua compilari diferite sub acelasi numar inseamna ca ti se
 // spune "up to date" cand nu esti. flasher/publish.py refuza sa publice asa.
-const String OS_VERSION = "02.01.27.8";
+const String OS_VERSION = "02.01.27.9";
 
 #define PIN_BAT_ADC        1   
 #define BTN_PIN            0   
@@ -160,7 +160,7 @@ float kmlCacheMinLat = 90, kmlCacheMaxLat = -90, kmlCacheMinLon = 180, kmlCacheM
 float kmlCacheDistance = 0.0;
 bool kmlCacheValid = false;
 bool returningRoute = false, routeBreaks = false;
-bool standbyMedical = false, medicalPrompt=false;
+bool standbyGps = false, standbyMedical = false, medicalPrompt=false;
 bool autoReserve = false, showLastFix = false, climateLog = false;
 bool reserveLatched = false;
 volatile bool fieldTimeOk = false;
@@ -169,7 +169,7 @@ int logState = 0;
 uint32_t trackSampleAt = 0;
 bool trackGap = false;
 volatile uint32_t envAt = 0;
-char fieldFix[52] = "";
+char fieldFix[52] = "", fixInfo[28] = "";
 FieldDrain fieldDrain;
 void fieldTick();
 void tripBegin();
@@ -600,7 +600,9 @@ void setup() {
     }
 
     prefs.begin("glyph_os", false); 
-    standbyMedical=prefs.getBool("medIdle",false);
+    const uint8_t idleMode=prefs.getUChar("medMode",prefs.getBool("medIdle",false)?1:0);
+    standbyMedical=idleMode==1 || idleMode==2;
+    standbyGps=idleMode==2;
     tripBegin();
     autoReserve = prefs.getBool("reserve",false);
     climateLog = prefs.getBool("climate",false);
@@ -946,7 +948,7 @@ void loop() {
         updateUI(); 
     }
     
-    vTaskDelay(10 / portTICK_PERIOD_MS);
+    vTaskDelay(wifiOtaBusy() ? 1 : 10 / portTICK_PERIOD_MS);
 }
 
 // Moved to core_helpers.ino as formatLocalTime(), which also rolls the date.

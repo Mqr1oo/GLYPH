@@ -1,8 +1,21 @@
-# GLYPH în teren · 02.01.27.8
+# GLYPH în teren · 02.01.27.9
+
+## Standby și actualizare
+
+Pentru fișa de urgență completează datele în Settings → Safety → Medical card, salvează pe GLYPH și activează **Show in standby**, apoi **Include last GPS**. Oricine vede ecranul poate citi și poziția. În modul combinat apar contactul, grupa declarată, alergiile, afecțiunile, medicamentele și ultima poziție validă din sesiunea curentă. Verifică data și ora UTC. Poziția poate fi veche. ALT este altitudinea la o măsurătoare 3D, iar ACC este precizia estimată în metri. Pentru GPS la oprirea controlată din cauza bateriei activează separat **Last GPS on e-ink**.
+
+![Simulare cu date fictive](https://raw.githubusercontent.com/Mqr1oo/GLYPH/main/docs/images/standby-medical.png)
+
+La intrarea în standby rămân pe ecran bateria, temperatura și umiditatea din carcasă, starea GPS, detectarea cardului și numărul mesajelor necitite. Valorile rămân fixe până la trezire. Senzorul din carcasă nu măsoară temperatura corpului. Apasă orice buton pentru trezire. Dacă citeai, pagina rămâne pe ecran.
+
+În Settings → Safety → Medical card → Show in standby poți afișa fișa în locul acestui panou sau al cărții. Oricine vede ecranul o poate citi. La oprirea controlată din cauza bateriei, fișa completată apare chiar dacă ai dezactivat afișarea în standby.
+
+În Settings → Device → Firmware pornește actualizarea prin Bluetooth. După începerea descărcării, GLYPH folosește direct Wi-Fi de 2,4 GHz cu internet. Lasă hotspotul pornit dacă îl folosești. Reconectează-te după repornire pentru a verifica versiunea. Dispozitivul nu păstrează parola. Actualizează înainte de plecare, când nu ai alarme, temporizator de siguranță, înregistrare sau transferuri în curs.
+
 
 ## Instalare
 
-Instalează [GLYPH 1.3.2](https://github.com/Mqr1oo/GLYPH/releases/latest) și pornește aplicația cu internet. După descărcarea actualizării, redeschide-o. Verifică versiunea 02.01.27.8 înainte să instalezi firmware-ul prin USB. Dacă apare vechiul ecran de activare, poți folosi direct [instalatorul USB](https://mqr1oo.github.io/GLYPH_/flasher/) de pe calculator.
+Instalează [GLYPH 1.3.2](https://github.com/Mqr1oo/GLYPH/releases/latest) și pornește aplicația cu internet. După descărcarea actualizării, redeschide-o. Verifică versiunea 02.01.27.9 înainte să instalezi firmware-ul prin USB. Dacă apare vechiul ecran de activare, poți folosi direct [instalatorul USB](https://mqr1oo.github.io/GLYPH_/flasher/) de pe calculator.
 
 ## Teren pe e-paper
 
@@ -41,7 +54,7 @@ Deschide BUSOLA din meniul principal. A revine la meniu. Nordul este sus pe cadr
 
 ## Date de la sateliți, fără internet
 
-În Home, apasă cadranul pentru direcția de deplasare și precizie. Altitudinea apare cu poziție 3D și firmware 02.01.27.8. PDOP descrie geometria sateliților folosiți. Un număr mai mic este mai favorabil. Estimarea până la apus folosește poziția și ceasul telefonului, după [metoda NOAA](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF). Relieful poate scurta lumina disponibilă.
+În Home, apasă cadranul pentru direcția de deplasare și precizie. Altitudinea apare cu poziție 3D și firmware 02.01.27.9. PDOP descrie geometria sateliților folosiți. Un număr mai mic este mai favorabil. Estimarea până la apus folosește poziția și ceasul telefonului, după [metoda NOAA](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF). Relieful poate scurta lumina disponibilă.
 
 Receptorul [SAM-M8Q](https://www.u-blox.com/en/product/sam-m8q-module) primește date GNSS. GLYPH transmite mesajele prin LoRa terestru. Nu există un serviciu de SOS prin satelit în această versiune.
 
@@ -61,7 +74,7 @@ Codul QR din SOS arată ultima poziție primită și ora UTC. Verifică vechimea
 
 ## Fișa medicală pe e-paper
 
-Completează Settings → Safety → Medical card și apasă Save on GLYPH. Activează Show in standby doar dacă accepți că oricine poate citi fișa. Poți comuta și pe aparat din fișa medicală cu C, apoi B pentru confirmare sau A pentru anulare. Verifică dacă meniul indică IDLE ON.
+Completează Settings → Safety → Medical card și apasă Save on GLYPH. Activează Show in standby doar dacă accepți că oricine poate citi fișa. Pe GLYPH deschide fișa medicală și apasă C. Dacă afișarea era oprită, B activează fișa cu ultima poziție GPS, C activează doar fișa. Dacă era pornită, B o dezactivează și C schimbă opțiunea GPS. A anulează. Verifică dacă meniul indică IDLE ON.
 
 Standby apare după aproximativ patru minute de inactivitate. Deconectează telefonul, oprește înregistrarea și lasă aparatul nemișcat pentru probă. Aplicația conectată poate menține aparatul treaz. În standby fișa activată înlocuiește ecranul de repaus, inclusiv pagina unei cărți. Oprirea controlată din cauza bateriei afișează automat fișa salvată. Scoaterea bruscă a bateriei nu permite actualizarea ecranului.
 
@@ -113,9 +126,9 @@ Pentru un acumulator de 3.400 mAh, la 100 mA medie ar fi teoretic 34 h până la
 3. Salvează climate.csv din Files → SD card. Compară coloanele Battery_pct, Mode, V și C. Exclude perioadele cu Charging activ. Dacă jurnalul are pauze, folosește orele notate pentru durata totală.
 4. Repetă separat în Eco cu aceeași utilizare. Păstrează marjă pentru frig, transmisii și uzura celulei.
 
-## Expediție · 02.01.27.8
+## Expediție · 02.01.27.9
 
-Descarcă [GLYPH-Field-EN.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.8/GLYPH-Field-EN.zip) și extrage la rădăcina cardului FAT32. Unește folderele GLYPH și books. Exemple după extragere: /GLYPH/P00.GPO și /books/01 EN First aid.txt. Păstrează arhivele anterioare de relief și drumuri deja extrase. Pachetul nu conține hărțile mari.
+Descarcă [GLYPH-Field-EN.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.9/GLYPH-Field-EN.zip) și extrage la rădăcina cardului FAT32. Unește folderele GLYPH și books. Exemple după extragere: /GLYPH/P00.GPO și /books/01 EN First aid.txt. Păstrează arhivele anterioare de relief și drumuri deja extrase. Pachetul nu conține hărțile mari.
 
 ### Pe aparat, fără telefon
 
@@ -129,7 +142,7 @@ Descarcă [GLYPH-Field-EN.zip](https://github.com/Mqr1oo/GLYPH/releases/download
 - **BATTERY**. B schimbă între Normal, Eco, Tracking, Rescue și Standby. Minute până la 20%, pe baza ferestrelor de cel puțin 30 min și 4 puncte procentuale, separat sub 5 °C. Valorile sunt estimări. Nu activa SOS real pentru calibrare.
 - **ROUTE**. Pentru diferențe aproximative de nivel folosește un KML continuu din apropiere și atlasul Europei. B recalculează. Înregistrarea activă urmărește la 30 s bucle, progres slab, abateri repetate și sens invers. GPS-ul imprecis sau serpentinele pot produce avertismente false.
 - **SOS**. Ecranul arată durata, bateria, ultima confirmare radio generică și estimarea până la rezervă când există date. Confirmarea nu dovedește primirea alertei. Nu contactează 112. În timpul alertei se suspendă profilul, scanările de traseu și instrumentele de mișcare. La oprirea controlată din lipsă de energie, Last GPS on e-ink permite afișarea ultimei poziții cu ora și altitudinea disponibilă. Fișa medicală salvată rămâne vizibilă. Pierderea bruscă a alimentării poate împiedica actualizarea.
-- **Books**. 24 de ghiduri în engleză, cu surse la final. Pe telefon deschide Files > Books. Dacă ai deja resursele, extrage doar [ghidurile](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.8/GLYPH-Guides-EN.zip) în rădăcina cardului. Poți muta fișele românești pe calculator. Apar până la 47 de cărți. Sunt rezumate orientative, fără validare clinică individuală.
+- **Books**. 24 de ghiduri în engleză, cu surse la final. Pe telefon deschide Files > Books. Dacă ai deja resursele, extrage doar [ghidurile](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.9/GLYPH-Guides-EN.zip) în rădăcina cardului. Poți muta fișele românești pe calculator. Apar până la 47 de cărți. Sunt rezumate orientative, fără validare clinică individuală.
 
 ### Telefon · Settings > Safety > Field instruments
 

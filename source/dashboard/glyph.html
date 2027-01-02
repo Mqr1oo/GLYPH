@@ -652,6 +652,9 @@
         <label class="row switch-row"><span>Show in standby<small>Visible to anyone</small></span>
           <span class="switch"><input type="checkbox" id="med-idle" onchange="changeMedIdle(this)"><span></span></span>
         </label>
+        <label id="med-gps-row" class="row switch-row hidden"><span>Include last GPS<small>Coordinates · UTC · altitude if available</small></span>
+          <span class="switch"><input type="checkbox" id="med-gps" onchange="changeMedIdle(this)"><span></span></span>
+        </label>
       </div>
       <div class="card hidden" id="med-open">
         <div class="field med-field"><label for="med-0">Name</label><input type="text" id="med-0" class="text-input" maxlength="24" autocomplete="off"></div>
@@ -726,7 +729,7 @@
               <path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
             </svg>
           </span>
-          <span>Update over Wi-Fi<span class="sub">GLYPH downloads the published build itself</span></span>
+          <span>Update over Wi-Fi<span class="sub">Start via Bluetooth · Download via Wi-Fi</span></span>
         </button>
 
         <!-- Reteaua se cere doar cand chiar se face actualizarea. -->
@@ -752,7 +755,7 @@
 
         <div class="dl-bar hidden" id="ota-bar">
           <div class="dl-top">
-            <span id="ota-name">firmware</span>
+            <span id="ota-name" role="status">firmware</span>
             <button class="link-btn danger" onclick="cancelOta()">Stop</button>
           </div>
           <div class="dl-track"><div class="dl-fill" id="ota-fill"></div></div>

@@ -3,7 +3,7 @@ void sendField() {
     char buf[90];
     snprintf(buf,sizeof(buf),"SYS_FIELD:%d|%d|%d|%d|%d|%.2f|%d|%d|%d|%d",
         autoReserve,showLastFix,climateLog,fieldDrain.minutes,logState,
-        batVoltage,returningRoute,routeBreaks && kmlCacheValid,fieldFix[0] != 0,
+        batVoltage,returningRoute,routeBreaks && kmlCacheValid,showLastFix && fieldFix[0] != 0,
         (int)currentPowerMode);
     notifyPhone(buf);
     delay(BLE_NOTIFY_GAP_MS);
@@ -21,7 +21,7 @@ bool fieldCommand(const String &cmd) {
         if (returningRoute != on) flipRoute();
     } else if (key == "lastFix" || key == "reserve" || key == "climate") {
         if (prefs.putBool(key.c_str(),on)) {
-            if (key == "lastFix") { showLastFix = on; if (!on) fieldFix[0] = 0; }
+            if (key == "lastFix") { showLastFix = on; if (!on && !standbyGps) fieldFix[0] = 0; }
             if (key == "reserve") { autoReserve = on; reserveLatched = false; }
             if (key == "climate") { climateLog = on; logState = 0; }
         }
@@ -33,7 +33,7 @@ bool fieldCommand(const String &cmd) {
 void fieldTick() {
     static uint32_t previous = 0, lowAt = 0, logged = 0, seen = 0;
     const uint32_t now = millis();
-    if (showLastFix && liveGnssFix() && lastGnssSampleMs != seen && fieldTimeOk &&
+    if ((showLastFix || standbyGps) && liveGnssFix() && lastGnssSampleMs != seen && fieldTimeOk &&
         lastAccuracy > 0 && lastAccuracy <= GPS_MAX_ACCURACY_M &&
         xSemaphoreTake(i2cMutex,pdMS_TO_TICKS(5)) == pdTRUE) {
         double lat, lon;
@@ -46,6 +46,9 @@ void fieldTick() {
             if(gnssFixType==3 && isfinite(lastAlt))
                 snprintf(lastDetail,sizeof(lastDetail),"ALT %.0fm / SOS receipt unknown",lastAlt);
             else strcpy(lastDetail,"ALT -- / SOS receipt unknown");
+            if(gnssFixType==3 && isfinite(lastAlt))
+                snprintf(fixInfo,sizeof(fixInfo),"ALT %.0fm  ACC ~%.0fm",lastAlt,ceilf(lastAccuracy));
+            else snprintf(fixInfo,sizeof(fixInfo),"ACC ~%.0fm",ceilf(lastAccuracy));
             seen = lastGnssSampleMs;
         }
         xSemaphoreGive(i2cMutex);

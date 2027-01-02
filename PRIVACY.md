@@ -62,7 +62,7 @@ Notifications are created on your phone from what your GLYPH reports. No push se
 Questions or requests: [open an issue](https://github.com/Mqr1oo/GLYPH/issues) or write to
 glyph.system@gmail.com.
 
-Anyone nearby can read the medical card on e-paper during opt-in standby or after a controlled low-battery shutdown with saved details. The image may persist without power.
+Anyone nearby can read the medical card on e-paper during opt-in standby or after a controlled low-battery shutdown with saved details. The image may persist without power. Include last GPS can add the last reliable coordinates, UTC time, accuracy and available altitude to the standby card. This fix is held in RAM for display. Low-battery location display is controlled separately.
 
 The optional radio pin shares your position at acknowledgement with the paired phone until disconnect. The board keeps it in RAM for up to 24 hours. Help drafts include location when available. Sending to a public channel shares that information publicly.
 

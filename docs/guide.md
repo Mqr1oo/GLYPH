@@ -18,7 +18,7 @@ Everything you need to get from the box to the trail.
 
 1. **Install the app**: download `GLYPH-x.y.z.apk` from
    [Releases](https://github.com/Mqr1oo/GLYPH/releases/latest) and open it on your Android phone.
-   Launch online and reopen after the 1.3.2 update downloads. Check for firmware 02.01.27.8.
+   Launch online and reopen after the 1.3.2 update downloads. Check for firmware 02.01.27.9.
 2. **Install the firmware**: the app opens on the *Install firmware* screen. Plug GLYPH into the
    phone with a USB-C data cable and tap
    **Install**. GLYPH restarts after about a minute.
@@ -99,6 +99,18 @@ Open Field (Teren) in the main menu. Press C to advance, B to act and A to exit.
 
 ### Field tools
 
+### Standby and updates
+
+![Medical ID simulation with fictional data](images/standby-medical.png)
+
+Save the medical card in Settings → Safety → Medical card. Enable **Show in standby**, then **Include last GPS**. With both initially off, press C then B on GLYPH's Medical screen for the combined card. Read the prompt if a mode is already active. The last reliable fix from this boot includes a UTC timestamp, estimated accuracy and altitude when available. It may be old. GPS at low-battery shutdown is a separate setting.
+
+The standard e-paper screen captures battery, case temperature and humidity, GPS fix status, SD detection and unread count once on entering standby. These are device readings, not vital signs. Press any button to wake. A reading page stays open. Settings → Safety → Medical card → Show in standby overrides both screens and exposes your card to anyone nearby. Low-battery shutdown still displays a completed card.
+
+Start in Settings → Device → Firmware on a 2.4 GHz network with internet. Once downloading, GLYPH uses Wi-Fi directly. Keep the hotspot running if you use one. Bluetooth shows progress and allows cancellation. Reconnect after restart to check the version. GLYPH does not save the password or schedule unattended installs. Update while idle. The new firmware stops an update for low battery off charge, active safety timers, SOS, impact alerts, track recording or file transfers.
+
+
+
 - In Files → Tracks, Backtrack follows recorded points in reverse. Check for gaps before relying on a trail.
 - Settings → Safety → Field tools has three optional switches. Auto reserve moves from Normal to Eco after one minute at 20% or less while discharging outside SOS. Switch back manually. The battery estimate to 20% needs at least 30 minutes and a four-point drop in the same mode.
 - Last GPS on e-ink can show coordinates and UTC at controlled low-battery shutdown. Sudden power loss cannot refresh the panel.
@@ -158,7 +170,7 @@ Download [Europe](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.
 
 In Compass press C, rotate flat clockwise once, press B, then point the top to known north and press B. In Settings > Safety > Medical card enable Show in standby to leave your details visible while idle.
 
-### Field tools in 02.01.27.8
+### Field tools in 02.01.27.9
 
 - Field > RADIO PIN enables a temporary map pin at your own position when an acknowledgement arrives. Open Settings > Safety > Last ACK on map. Coverage can change.
 - Load a KML on GLYPH to check readability of European GLA cells along the cached route. Field > CHECK repeats the test. Independent GLR streets are outside its scope.
@@ -170,11 +182,11 @@ In Compass press C, rotate flat clockwise once, press B, then point the top to k
 
 Choose Political directly after Map on GLYPH. Countries and Europe are built into firmware. Without a local fix or European KML, PREVIEW centers on Romania without a GPS marker. Press B for Cities from /GLYPH/POL2.GLP.
 
-Files > Books has 24 searchable English emergency guides. Extract [English guides only](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.8/GLYPH-Guides-EN.zip) to the card root. Look for /books/01 EN First aid.txt. Existing Romanian titles can be moved to your computer. Up to 47 book files are listed. These summaries have sources and have not undergone independent clinical review.
+Files > Books has 24 searchable English emergency guides. Extract [English guides only](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.9/GLYPH-Guides-EN.zip) to the card root. Look for /books/01 EN First aid.txt. Existing Romanian titles can be moved to your computer. Up to 47 book files are listed. These summaries have sources and have not undergone independent clinical review.
 
 ### Expedition instruments
 
-Merge [GLYPH-Field-EN.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.8/GLYPH-Field-EN.zip) into the microSD root. Keep both GLYPH/ and books/. Includes 17,761 Romanian resource points from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Geofabrik (ODbL) and 24 English emergency guides with sources. Availability, access and water quality are unverified.
+Merge [GLYPH-Field-EN.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.9/GLYPH-Field-EN.zip) into the microSD root. Keep both GLYPH/ and books/. Includes 17,761 Romanian resource points from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Geofabrik (ODbL) and 24 English emergency guides with sources. Availability, access and water quality are unverified.
 
 - On GLYPH press C in Field to reach Resources, Terrain, experimental DR, Environment, Black Box, Battery and Route. Terrain needs the Europe atlas. Motion estimates are isolated from real GPS and SOS. Never navigate by DR.
 - Settings > Safety > Field instruments includes Guardian, radio history, phone GPS via the local browser page, environmental limits and battery estimates. No automatic phone location sharing.
