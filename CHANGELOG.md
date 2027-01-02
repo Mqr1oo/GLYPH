@@ -1,5 +1,14 @@
 # What's new in GLYPH
 
+## Firmware 02.01.27.12 and Android 1.3.2 update
+
+- GLYPH shows Wi-Fi update stages, progress and errors on e-paper. This starts with the next update after installing this build.
+- The app distinguishes Bluetooth, Wi-Fi, server, flash and download stages. A repeated zero no longer keeps the phone waiting indefinitely.
+- Protocol 3 confirms network receipt before starting and supports progress queries. The app preserves the older command format for previous versions.
+- After stalled downloads the app tries the other release host first on the next attempt.
+
+[Simulated e-paper update](docs/images/update.png)
+
 ## Firmware 02.01.27.11 and Android 1.3.2 update
 
 - Home offers guides, maps and saved tracks while disconnected. Simplified messages, files, maps and settings. Medical ID is first in Safety.

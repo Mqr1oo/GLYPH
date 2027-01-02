@@ -54,6 +54,9 @@ def render(level, fix, card):
     print(name, body, "black pixels after final draw")
     im.resize((750, 366), Image.Resampling.NEAREST).save(out / (name+".png"))
     assert body > 180, "blank panel after header"
+    if level >= 9:
+        assert {9:"Joining Wi-Fi",10:"47%",11:"Update stopped",12:"100%"}[level] in cmds
+        return im.tobytes()
     if level == 7:
         assert "ROMANIA" in cmds
     if level == 8:
@@ -99,6 +102,8 @@ with tempfile.TemporaryDirectory() as work:
     (d / "find.inc").write_text(radio[radio.index("static MtTx *findPacket="):
                                       radio.index("// From loop() and standby: at most one packet")], encoding="utf-8")
     (d / "standby.inc").write_text(snapshot+rescue, encoding="utf-8")
+    ota = (src / "glyph_wifi_ota.ino").read_text(encoding="utf-8")
+    (d / "ota.inc").write_text(ota[ota.index("static void drawOtaPanel("):ota.index("static bool wotaCoversPage()")], encoding="utf-8")
     (d / "header.inc").write_text(header, encoding="utf-8")
     (d / "main.cpp").write_text((root / "test/political_display.cpp.in").read_text(), encoding="utf-8")
     exe = d / "panel.exe"
@@ -122,3 +127,5 @@ with tempfile.TemporaryDirectory() as work:
     render(7, 1, 1)
     render(8, 1, 1)
     render(8, 0, 0)
+    for level in range(9,13):
+        render(level, 1, 1)

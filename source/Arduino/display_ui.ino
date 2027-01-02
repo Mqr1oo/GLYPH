@@ -1286,6 +1286,7 @@ void updateUI() {
     bool periodicRefresh = (currentMillis - lastFullRefreshTime > FULL_REFRESH_INTERVAL_MS);
 
     if (sosArmed()) { renderSosScreen(); drawPairingOverlay(); goto pushToGlass; }
+    if (showWifiOtaScreen()) { drawPairingOverlay(); goto pushToGlass; }
 
     switch (currentState) {
         case PAGE_MAP: renderMap(); break;

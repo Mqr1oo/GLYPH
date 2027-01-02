@@ -641,6 +641,20 @@ function handleIncomingData(event) {
 
     // ---- actualizarea firmware-ului ----
     // Aparatul isi descarca singur imaginea; noi doar aratam pe unde e.
+    if (val === "SYS_WOTA_NETOK") {
+        if (ota?.netAck && !ota.stopping) {
+            ota.netAck();
+            ota.netAck = null;
+            ota.advanced = Date.now();
+            setOtaText('Starting update', 'Network details received by GLYPH');
+        }
+        return;
+    }
+    if (val === "SYS_WOTA_IDLE") {
+        if (ota && ota.queried && !ota.expectReboot) failOta('GLYPH has no update in progress. Reconnect and try again');
+        return;
+    }
+    if (val.startsWith("SYS_WOTA_BYTES:")) { noteOtaBytes(val.slice(15)); return; }
     if (val.startsWith("SYS_WOTA_STATE:")) { noteOtaState(val.substring(15)); return; }
     if (val.startsWith("SYS_WOTA_SIZE:"))  { noteOtaSize(parseInt(val.substring(14), 10)); return; }
     if (val.startsWith("SYS_WOTA_ERR:"))   { failOta(wotaErrorText(val.substring(13))); return; }
@@ -4488,12 +4502,9 @@ function openWifiForm() {
         document.getElementById('wifi-pass').value = pass || '';
         document.getElementById('wifi-remember').checked = !!pass;
     } catch (e) {}
-    document.getElementById('wifi-note').innerHTML =
-        'Use <b>2.4 GHz</b> with internet. Keep your hotspot on. '
-      + 'After download starts, Bluetooth only tracks progress and lets you stop.'
-      + (otaProto >= 2 && pendingFirmware && pendingFirmware.sha
-          ? ' The download is checked against the published SHA-256 before GLYPH switches to it.'
-          : '');
+    document.getElementById('wifi-note').textContent =
+        'Use 2.4 GHz Wi-Fi with internet. Keep the hotspot on.'
+        + (retryImageUrl && pendingFirmware?.url !== retryImageUrl ? ' Trying the alternate server.' : '');
     form.classList.remove('hidden');
     form.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     document.getElementById('wifi-ssid').focus();
@@ -4556,9 +4567,7 @@ async function startWifiUpdate() {
     }
     if (lines.some(l => utf8ToBytes(l).length + 1 > maxLineBytes())) {
         showAlert('Too long for this Bluetooth link',
-            'The firmware address plus the network details do not fit one Bluetooth '
-          + 'write on this phone. Publish the site under a shorter address, or update '
-          + 'over USB.');
+            'Reconnect to GLYPH and try again. If Bluetooth still cannot carry the request, use USB-C.');
         return;
     }
 
@@ -4569,87 +4578,156 @@ async function startWifiUpdate() {
     } catch (e) {}
 
     closeWifiForm();
-    ota = { timer: null, pct: 0, t0: Date.now(), fromVersion: deviceVersion,
-            toVersion: pendingFirmware.version, linkLost: false,
-            expectReboot: false };
+    const transfer = ota = {
+        timer: null, pct: 0, t0: Date.now(), advanced: Date.now(), phase: 'request',
+        fromVersion: deviceVersion, toVersion: pendingFirmware.version,
+        url, linkLost: false, expectReboot: false, link: txChar, protocol: otaProto
+    };
     document.getElementById('ota-bar').classList.remove('hidden');
+    document.getElementById('btn-fw-site').classList.add('hidden');
     document.getElementById('ota-fill').style.width = '0%';
-    setOtaText('asking GLYPH to join ' + ssid + '…');
-    armOtaTimeout(45000);
+    document.getElementById('ota-stop').disabled = false;
+    setOtaText('Sending request', 'Bluetooth · Keep GLYPH nearby');
+    armOtaTimeout(4000);
 
-    for (const line of lines) {
-        if (!(await sendCmd(line, { quiet: true }))) {
-            if (ota) failOta('the phone could not send the request over Bluetooth');
+    for (let i = 0; i < lines.length; i++) {
+        if (ota !== transfer || transfer.stopping) return;
+        if (!isConnected || txChar !== transfer.link || transfer.linkLost) return;
+        // A GATT write only confirms delivery to the BLE stack. From protocol
+        // 3 wait until GLYPH has decoded the network before sending the URL.
+        const ack = i === 0 && transfer.protocol >= 3
+            ? new Promise(resolve => { transfer.netAck = resolve; }) : null;
+        if (!(await sendCmd(lines[i], { quiet: true }))) {
+            if (ota === transfer && !transfer.linkLost) failOta('Bluetooth could not send the request. Reconnect to GLYPH');
             return;
+        }
+        if (ota !== transfer) return;
+        if (ack) {
+            await ack;
+        } else if (i + 1 < lines.length) {
+            await new Promise(resolve => setTimeout(resolve, 200));
         }
     }
 }
 
-function setOtaText(t) { document.getElementById('ota-name').innerText = t; }
+function setOtaText(title, detail = '') {
+    document.getElementById('ota-name').innerText = title;
+    document.getElementById('ota-detail').textContent = detail;
+}
 
-// How long to wait for a sign of life. Joining a network and erasing the
-// spare partition are both slow and silent.
-function armOtaTimeout(ms) {
+let retryImageUrl = '';
+function otaPhase(phase) {
+    if (ota.phase !== phase) {
+        ota.phase = phase;
+        ota.advanced = Date.now();
+    }
+    ota.linkLost = false;
+}
+
+// Only real progress extends a deadline. Old boards can repeat 0% forever.
+// Do not abort a radio transfer just because a BLE notification went missing.
+function armOtaTimeout(ms = 6000) {
     if (!ota) return;
+    const active = ota;
     clearTimeout(ota.timer);
     ota.timer = setTimeout(() => {
-        if (!ota) return;
-        if (!isConnected || ota.linkLost || ota.expectReboot) {
-            // Without the link we do not know how it ended - and it may well
-            // have finished: the device downloads on its own.
-            const was = ota.toVersion;
+        if (ota !== active) return;
+        const age = Math.floor((Date.now() - ota.t0) / 1000);
+        const quiet = Math.floor((Date.now() - ota.advanced) / 1000);
+        const phase = ota.phase;
+        const limit = { request: 18, joining: 40, server: 75, flash: 40, data: 60, check: 45 }[phase] || 60;
+        if (!isConnected || ota.linkLost || ota.expectReboot || age >= 200 || quiet >= limit) {
+            const linkInterrupted = ota.expectReboot || ota.linkLost || !isConnected;
+            if (!linkInterrupted && (phase === 'server' || phase === 'data')) retryImageUrl = ota.url;
+            const reason = linkInterrupted ? 'Bluetooth disconnected or GLYPH restarted.'
+                : phase === 'request' ? 'No Bluetooth confirmation from GLYPH.'
+                : phase === 'joining' ? 'GLYPH did not confirm a Wi-Fi connection. Check the 2.4 GHz hotspot and password.'
+                : phase === 'server' ? 'No reply about the firmware server. Check internet access on the hotspot.'
+                : phase === 'data' ? 'Last download report at ' + ota.pct + '%. No further progress confirmed.'
+                : 'No confirmation from GLYPH during ' + (phase === 'check' ? 'verification.' : 'storage preparation.');
             closeOtaBar();
-            showAlert('Update status unknown',
-                'GLYPH has not reconnected since the link dropped during the update. '
-              + 'It carries on over Wi-Fi by itself, so it may already be running '
-              + (was ? '<b>' + escapeHtml(was) + '</b>' : 'the new build')
-              + '.<br><br>Reconnect to see which version it is on. If the download '
-              + 'did not finish, it is still on the firmware it had.');
+            showAlert('Check the installed version', reason + '<br><br>Keep power and Wi-Fi on. Reconnect to check the version before retrying.'
+                + (retryImageUrl ? ' The next attempt will try a different server first.' : '')
+                + (NATIVE_USB ? '<br><br>Once idle, use Settings → App → Install firmware over USB-C.' : ''));
             return;
         }
-        // Lost progress notifications do not mean the Wi-Fi transfer stopped.
-        if (Date.now() - ota.t0 < 200000) {
-            setOtaText('Waiting for GLYPH · Keep Wi-Fi on');
-            armOtaTimeout(30000);
-            return;
+        if (otaProto >= 3 && !ota.stopping) {
+            ota.queried = true;
+            sendCmd('CMD_WOTA?', {quiet:true});
         }
-        closeOtaBar();
-        showAlert('No progress report', 'Reconnect to check the installed version. If unchanged, retry on 2.4 GHz or install over USB-C.');
-    }, ms || 30000);
+        const detail = phase === 'request' ? 'No Bluetooth confirmation yet'
+            : phase === 'joining' ? 'Check 2.4 GHz and password'
+            : phase === 'server' ? 'Check hotspot internet access'
+            : phase === 'data' && !ota.pct && !ota.bytes ? 'No data confirmed yet'
+            : 'No new progress reported';
+        document.getElementById('ota-detail').textContent = detail + ' · ' + quiet + 's';
+        armOtaTimeout();
+    }, ms);
 }
 
 function noteOtaState(text) {
     if (!ota) return;
-    ota.linkLost = false;
-    if (/^verified/.test(text)) ota.expectReboot = true;
-    setOtaText(text + '…');
-    armOtaTimeout(45000);
+    if (/^verified/.test(text)) { noteOtaDone(); return; }
+    if (ota.expectReboot || ota.dlStart) return;
+    if (/^joining/.test(text)) {
+        if (ota.phase !== 'request' && ota.phase !== 'joining') return;
+        otaPhase('joining');
+        setOtaText('Joining Wi-Fi', 'GLYPH received the request · 2.4 GHz');
+    } else if (text === 'clearing space') {
+        otaPhase('flash');
+        setOtaText('Preparing storage', 'Server connected · Keep power on');
+    } else {
+        otaPhase('server');
+        setOtaText('Opening firmware server', 'Wi-Fi connected · Keep the hotspot on');
+    }
+    armOtaTimeout();
 }
 
 function noteOtaSize(bytes) {
-    if (!ota) return;
+    if (!ota || ota.expectReboot || !Number.isSafeInteger(bytes) || bytes <= 0) return;
     ota.total = bytes;
-    ota.dlStart = Date.now();
-    ota.linkLost = false;
-    setOtaText('downloading ' + Math.round(bytes / 1024) + ' KB…');
-    armOtaTimeout(60000);
+    if (ota.pct > 0) return;
+    ota.dlStart ||= Date.now();
+    otaPhase('data');
+    setOtaText('Waiting for first data', 'File size confirmed · ' + Math.ceil(bytes / 1024) + ' KiB');
+    armOtaTimeout();
+}
+
+function noteOtaBytes(raw) {
+    if (!ota || !ota.queried || ota.expectReboot || !/^\d+\|\d+$/.test(raw)) return;
+    const [got, total] = raw.split('|').map(Number);
+    if (!Number.isSafeInteger(total) || total < 65536 || got > total ||
+        (ota.total && ota.total !== total) || got < (ota.bytes || 0)) return;
+    const pct = Math.floor(got * 100 / total);
+    if (pct < ota.pct) return;
+    if (got > (ota.bytes || 0)) ota.advanced = Date.now();
+    ota.bytes = got;
+    ota.total = total;
+    noteOtaProgress(pct);
 }
 
 function noteOtaProgress(pct) {
-    if (!ota) return;
-    if (!Number.isFinite(pct) || pct < ota.pct || pct > 100) return;
+    if (!ota || ota.expectReboot || !Number.isInteger(pct) || pct < ota.pct || pct > 100) return;
+    otaPhase(pct === 100 ? 'check' : 'data');
+    if (pct > ota.pct) ota.advanced = Date.now();
     ota.pct = pct;
-    ota.linkLost = false;
-    if (!ota.dlStart) ota.dlStart = Date.now();
+    ota.dlStart ||= Date.now();
     document.getElementById('ota-fill').style.width = pct + '%';
     const elapsed = (Date.now() - ota.dlStart) / 1000;
     const left = pct > 5 && elapsed > 2 ? Math.round(elapsed * (100 / pct - 1)) : 0;
     const speed = elapsed >= 2 && pct > 0 && ota.total > 0
         ? Math.round(ota.total * pct / (100 * 1024 * elapsed)) : 0;
-    setOtaText(pct === 100 ? '100% · Checking firmware…'
-        : pct + '% · Wi-Fi' + (speed ? ' · ' + speed + ' KiB/s' : '')
-          + (left ? ' · ~' + left + 's left' : ''));
-    armOtaTimeout(60000);
+    if (pct === 0) {
+        setOtaText(ota.bytes ? 'Receiving firmware' : 'Waiting for first data',
+            ota.bytes ? ota.bytes + ' bytes received' : 'Download requested · Keep Wi-Fi on');
+    } else {
+        setOtaText(pct === 100 ? '100% · Checking firmware' : pct + '% · Wi-Fi'
+            + (speed ? ' · ' + speed + ' KiB/s' : '') + (left ? ' · ~' + left + 's left' : ''),
+            'Keep power on');
+    }
+    // A repeated status packet must not postpone the watchdog indefinitely.
+    armOtaTimeout(Math.max(1, Math.min(6000, ota.advanced + (pct === 100 ? 45000 : 60000) - Date.now(),
+        (ota.t0 || Date.now()) + 200000 - Date.now())));
 }
 
 // The image checked out and the device is about to restart into it. The
@@ -4657,6 +4735,7 @@ function noteOtaProgress(pct) {
 function noteOtaDone() {
     if (!ota) { showToast('GLYPH installed an update and is restarting', 'success'); return; }
     ota.expectReboot = true;
+    document.getElementById('ota-stop').disabled = true;
     document.getElementById('ota-fill').style.width = '100%';
     setOtaText('verified — restarting into the new firmware…');
     armOtaTimeout(120000);
@@ -4686,18 +4765,23 @@ function otaOnVersion(v) {
     }
     // Link back mid-download: the device is still at it.
     ota.linkLost = false;
-    setOtaText('connected again — GLYPH is still downloading…');
-    armOtaTimeout(60000);
+    setOtaText('Reconnected', 'Checking update status');
+    armOtaTimeout(2000);
 }
 
 function closeOtaBar() {
-    if (ota) clearTimeout(ota.timer);
+    if (ota) {
+        clearTimeout(ota.timer);
+        ota.netAck?.();
+    }
+    document.getElementById('btn-fw-site').classList.remove('hidden');
     ota = null;
     document.getElementById('ota-bar').classList.add('hidden');
     document.getElementById('ota-fill').style.width = '0%';
 }
 
 function finishOtaUI(v) {
+    retryImageUrl = '';
     closeOtaBar();
     showAlert('Update complete',
         'GLYPH checked the image, switched to it and is now running <b>'
@@ -4707,19 +4791,29 @@ function finishOtaUI(v) {
 
 function failOta(why) {
     const running = !!ota;
+    const target = ota?.toVersion;
+    const networkFailure = ota && ['joining','data','server'].includes(ota.phase)
+        && !/already running|charge GLYPH|prioritised/i.test(why);
+    if (networkFailure && ota.phase !== 'joining') retryImageUrl = ota.url;
     closeOtaBar();
     if (!running && /already running/.test(why)) return;   // our own double tap
-    showAlert('Update failed',
-        escapeHtml(why) + (/[.!?]$/.test(why) ? '' : '.')
+    const message = escapeHtml(why) + (/[.!?]$/.test(why) ? '' : '.');
+    if (networkFailure && NATIVE_USB && target && appFirmware?.version === target) {
+        showConfirm('Update stopped', message + '<br><br>Install ' + escapeHtml(target)
+            + ' with a USB-C data cable instead?', () => openUsbSetup(false), 'USB-C setup');
+        return;
+    }
+    showAlert('Update failed', message
       + (NATIVE_USB ? '<br><br>Offline option: Settings → App → Install firmware over USB-C.' : ''));
 }
 
 function cancelOta() {
-    if (!ota) return;
+    if (!ota || ota.expectReboot || ota.stopping) return;
+    ota.stopping = true;
     const active = ota;
     sendCmd('CMD_WOTAABORT', { quiet: true }).then(sent => {
         if (ota !== active) return;
-        if (!sent) { showToast('Reconnect to stop the update', 'warning'); return; }
+        if (!sent) { active.stopping = false; showToast('Reconnect to stop the update', 'warning'); return; }
         closeOtaBar();
         showToast('Stop requested');
     });
@@ -5023,7 +5117,8 @@ async function checkPublishedImage(meta) {
     const sha = meta.app_sha256.toLowerCase();
     const hashed = siteUrl(sha.slice(0,12)+'.bin');
     const mirror = 'https://glyph.cinevacuceva256.workers.dev/'+sha.slice(0,12)+'.bin';
-    for (const url of [hashed, mirror, FW_APP_URL]) {
+    const hosts = retryImageUrl === hashed ? [mirror, hashed] : [hashed, mirror];
+    for (const url of [...hosts, FW_APP_URL]) {
         try {
             const r = await fetchWithin(url, {method:'HEAD',cache:'no-store'},6000);
             if(!r.ok || (r.headers.get('content-type')||'').includes('text/html')) continue;

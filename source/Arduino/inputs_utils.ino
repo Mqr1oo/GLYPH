@@ -72,6 +72,7 @@ bool processVirtualCommand(String cmd) {
     if (cmd.startsWith("CMD_WOTA2N:")) { wifiOtaNetwork(cmd.substring(11)); return true; }
     if (cmd.startsWith("CMD_WOTA2:")) { startWifiOta2(cmd.substring(10)); return true; }
     if (cmd.startsWith("CMD_WOTA:")) { startWifiOta(cmd.substring(9)); return true; }
+    if (cmd == "CMD_WOTA?")          { reportWifiOta();                return true; }
     if (cmd == "CMD_WOTAABORT")      { abortWifiOta(NULL);             return true; }
 
     if (cmd == "CMD_PING")           { sendRangePing();                              return true; }
@@ -105,11 +106,10 @@ bool processVirtualCommand(String cmd) {
         // aplicatie, raspunsul e nu: nu exista unde sa scrie in afara de
         // partitia care ruleaza chiar acum. Aplicatia trebuie sa stie asta
         // inainte sa porneasca o descarcare care nu are cum sa se termine bine.
-        // Third field: the Wi-Fi update protocol this build speaks. 2 means
-        // CMD_WOTA2 (encoded fields, SHA-256 check); the app falls back to the
-        // old command only for a device that does not send it.
+        // Third field: the Wi-Fi update protocol this build speaks. 3 adds
+        // an acknowledgement for network details and a read-only status query.
         notifyPhone("SYS_OTASLOT:" + String(otaPartitionAvailable() ? 1 : 0)
-                    + "|" + String(otaPartitionBytes()) + "|2");
+                    + "|" + String(otaPartitionBytes()) + "|3");
         delay(BLE_NOTIFY_GAP_MS);
         // Chunk size in raw bytes. The phone must not guess it: anything larger
         // than the receive buffer arrives truncated and base64 decoding fails.
@@ -369,6 +369,13 @@ void handleButtons() {
         stopSosCompletely();
         latched_pA = false; latched_pB = false; latched_pC = false;
         pingActivity();
+        return;
+    }
+
+    // A covered screen must not send a draft or trigger a hidden menu action.
+    // Always leave the B+C emergency gesture available.
+    if (!virt_comboBC && !(cB && cC && !cA) && wifiOtaInput(pA || pB || pC)) {
+        virt_longA = virt_longB = virt_longC = virt_comboAB = virt_comboAC = false;
         return;
     }
 

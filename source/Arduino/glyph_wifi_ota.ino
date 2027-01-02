@@ -47,6 +47,117 @@ static WiFiClientSecure *wotaTls    = NULL;
 static WiFiClient       *wotaPlain  = NULL;
 static HTTPClient       *wotaHttp   = NULL;
 
+static String wotaPendingSsid, wotaPendingPass;
+static bool   wotaPendingNet = false;
+
+static void wotaForgetNetwork() {
+    wotaPendingSsid = "";
+    wotaPendingPass = "";
+    wotaPendingNet  = false;
+}
+
+static uint32_t wotaNetAt = 0, wotaErrorAt = 0, wotaDrawAt = 0;
+static int wotaDrawPct = -1;
+static String wotaError;
+static bool wotaErrorVisible = false;
+
+// Keep the panel independent of BLE. A dropped connection must not hide a
+// transfer, and none of the labels may contain credentials or a URL.
+static void drawOtaPanel(const char *stage, const char *detail, int pct) {
+    display.fillScreen(GxEPD_WHITE);
+    u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
+    u8g2Fonts.setForegroundColor(GxEPD_BLACK);
+    u8g2Fonts.setFont(u8g2_font_6x12_tf);
+    u8g2Fonts.setCursor(10,15); u8g2Fonts.print("GLYPH   /   FIRMWARE");
+    u8g2Fonts.setCursor(204,15); u8g2Fonts.print("WI-FI");
+    display.drawFastHLine(10,22,230,GxEPD_BLACK);
+    u8g2Fonts.setFont(u8g2_font_helvB12_tf);
+    u8g2Fonts.setCursor(10,54); u8g2Fonts.print(stage);
+    if (pct >= 0) {
+        char label[8];
+        snprintf(label,sizeof(label),"%d%%",pct);
+        u8g2Fonts.setFont(u8g2_font_helvB24_tf);
+        u8g2Fonts.setCursor(240-u8g2Fonts.getUTF8Width(label),58);
+        u8g2Fonts.print(label);
+        display.drawRoundRect(10,70,230,13,3,GxEPD_BLACK);
+        int width = pct * 226 / 100;
+        if (width) display.fillRect(12,72,width,9,GxEPD_BLACK);
+    } else {
+        display.drawFastHLine(10,76,230,GxEPD_BLACK);
+    }
+    u8g2Fonts.setFont(u8g2_font_6x12_tf);
+    u8g2Fonts.setCursor(10,106); u8g2Fonts.print(detail);
+}
+
+static bool wotaCoversPage() {
+    return (wotaErrorVisible || wifiOtaBusy()) && !sosArmed() && !safetyOn()
+        && !tripAlert && !tripImpactPending && !inSetupPage();
+}
+
+bool wifiOtaInput(bool pressed) {
+    if (!wotaCoversPage()) return false;
+    if (pressed && wotaErrorVisible) {
+        wotaErrorVisible = false;
+        requestUIUpdate = true;
+    }
+    return true;
+}
+
+static const char *wotaStage = "";
+static const char *wotaDetail = "";
+
+bool showWifiOtaScreen() {
+    if (!wotaCoversPage()) return false;
+    if (wotaErrorVisible) {
+        const char *hint = "Try another network or USB-C";
+        if (wotaError == "LOW POWER") hint = "Charge GLYPH and try again";
+        else if (wotaError == "NETWORK NOT FOUND") hint = "Network not found / Use 2.4 GHz";
+        else if (wotaError.indexOf("JOIN") >= 0) hint = "Check password and 2.4 GHz Wi-Fi";
+        else if (wotaError == "DEVICE BUSY") hint = "Device busy / Try again when idle";
+        else if (wotaError == "WIFI STALLED") hint = "No data for 45 s / Check Wi-Fi";
+        else if (wotaError == "CONNECTION LOST") hint = "Lost connection / Check Wi-Fi";
+        else if (wotaError.startsWith("IMAGE DOES")) hint = "Wrong image / File discarded";
+        else if (wotaError == "CANCELLED") hint = "Cancelled from phone";
+        drawOtaPanel("Update stopped", hint, -1);
+    } else if (wotaState == WOTA_DOWNLOADING && wotaTotal) {
+        char line[40];
+        snprintf(line,sizeof(line),"%lu / %lu KiB   Keep power on",
+                 (unsigned long)(wotaGot/1024),(unsigned long)((wotaTotal+1023)/1024));
+        wotaDrawPct = (int)((uint64_t)wotaGot*100 / wotaTotal);
+        wotaDrawAt = millis();
+        drawOtaPanel(wotaGot == wotaTotal ? wotaStage : "Downloading",
+                     wotaGot == wotaTotal ? wotaDetail : wotaGot ? line : "Waiting for first data",
+                     wotaGot ? wotaDrawPct : -1);
+    } else {
+        drawOtaPanel(wotaStage,wotaDetail,-1);
+    }
+    return true;
+}
+
+static void wotaShow(const char *stage, const char *detail) {
+    wotaStage = stage;
+    wotaDetail = detail;
+    updateUI(); // Paint before a blocking connect, verification or reboot.
+}
+
+static void wotaExpire() {
+    if (wotaPendingNet && millis()-wotaNetAt >= 30000UL) wotaForgetNetwork();
+    if (wotaErrorVisible && millis()-wotaErrorAt >= 30000UL) {
+        wotaErrorVisible = false;
+        requestUIUpdate = true;
+    }
+}
+
+void reportWifiOta() {
+    wotaExpire();
+    if (wotaState == WOTA_DOWNLOADING) {
+        notifyPhone("SYS_WOTA_BYTES:" + String(wotaGot) + "|" + String(wotaTotal));
+    } else if (wotaState == WOTA_CONNECTING) notifyPhone("SYS_WOTA_STATE:joining");
+    else if (wotaPendingNet) notifyPhone("SYS_WOTA_NETOK");
+    else if (wotaError.length()) notifyPhone("SYS_WOTA_ERR:" + wotaError);
+    else notifyPhone("SYS_WOTA_IDLE");
+}
+
 static void wotaShaStop() {
     if (wotaShaActive) { mbedtls_sha256_free(&wotaSha); wotaShaActive = false; }
 }
@@ -66,7 +177,13 @@ static void wotaCleanup() {
 }
 
 void abortWifiOta(const char *reason) {
+    wotaForgetNetwork();
+    if (wotaState == WOTA_IDLE) return;
     if (wotaState == WOTA_DOWNLOADING) Update.abort();
+    wotaError = reason ? reason : "CANCELLED";
+    wotaErrorVisible = true;
+    wotaErrorAt = millis();
+    requestUIUpdate = true;
     wotaCleanup();
     if (reason) notifyPhone(String("SYS_WOTA_ERR:") + reason);
 }
@@ -114,9 +231,12 @@ static void beginWifiOta(const String &ssid, const String &pass,
     wotaExpectSha = sha;
     wotaExpectSha.toLowerCase();
 
+    wotaError = "";
+    wotaErrorVisible = false;
+    wotaDrawPct = -1;
     WiFi.persistent(false);          // no writing the password into flash
     WiFi.mode(WIFI_STA);
-    WiFi.setSleep(false); // Wi-Fi is powered off again in wotaCleanup.
+    WiFi.setSleep(true); // Keep Wi-Fi/BLE radio coexistence enabled.
     WiFi.begin(ssid.c_str(), pass.length() ? pass.c_str() : NULL);
 
     wotaState   = WOTA_CONNECTING;
@@ -125,7 +245,8 @@ static void beginWifiOta(const String &ssid, const String &pass,
     wotaTotal   = 0;
     wotaLastPct = -1;
     pingActivity();
-    notifyPhone("SYS_WOTA_STATE:joining " + ssid);
+    notifyPhone("SYS_WOTA_STATE:joining");
+    wotaShow("Joining Wi-Fi", "2.4 GHz   Keep hotspot on");
 }
 
 // CMD_WOTA:<ssid>|<password>|<url>
@@ -169,16 +290,8 @@ static bool b64Field(const String &in, String &out, size_t maxLen) {
 //
 // Every free-text field is base64, so '|', spaces at either end and any other
 // byte a passphrase may contain arrive exactly as typed.
-static String wotaPendingSsid, wotaPendingPass;
-static bool   wotaPendingNet = false;
-
-static void wotaForgetNetwork() {
-    wotaPendingSsid = "";
-    wotaPendingPass = "";
-    wotaPendingNet  = false;
-}
-
 void wifiOtaNetwork(const String &arg) {
+    if (wifiOtaBusy()) { notifyPhone("SYS_WOTA_ERR:ALREADY RUNNING"); return; }
     wotaForgetNetwork();
     int p = arg.indexOf('|');
     if (p <= 0) { notifyPhone("SYS_WOTA_ERR:BAD ARGS"); return; }
@@ -190,9 +303,12 @@ void wifiOtaNetwork(const String &arg) {
         return;
     }
     wotaPendingNet = true;
+    wotaNetAt = millis();
+    notifyPhone("SYS_WOTA_NETOK");
 }
 
 void startWifiOta2(const String &arg) {
+    wotaExpire();
     if (!wotaPendingNet) { notifyPhone("SYS_WOTA_ERR:NO NETWORK GIVEN"); return; }
     int p = arg.indexOf('|');
     String url;
@@ -219,13 +335,14 @@ static void wotaBeginDownload() {
         // Without a hash only the image's own checksum is verified, which
         // catches corruption but not substitution.
         wotaTls->setInsecure();
-        wotaTls->setTimeout(15);
+        wotaTls->setHandshakeTimeout(12);
         if (!wotaHttp->begin(*wotaTls, wotaUrl)) { abortWifiOta("BAD URL"); return; }
     } else {
         wotaPlain = new WiFiClient();
         if (!wotaHttp->begin(*wotaPlain, wotaUrl)) { abortWifiOta("BAD URL"); return; }
     }
 
+    wotaHttp->setConnectTimeout(10000);
     wotaHttp->setTimeout(15000);
     wotaHttp->setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
     wotaHttp->addHeader("Cache-Control", "no-cache");
@@ -254,6 +371,7 @@ static void wotaBeginDownload() {
 
     // This erases the spare partition and takes a few seconds.
     notifyPhone("SYS_WOTA_STATE:clearing space");
+    wotaShow("Preparing storage", "Keep power on");
     if (!Update.begin((size_t)len, U_FLASH)) {
         abortWifiOta(Update.errorString());
         return;
@@ -268,6 +386,8 @@ static void wotaBeginDownload() {
     wotaLastData = wotaLastReport = millis();
     wotaState = WOTA_DOWNLOADING;
     notifyPhone("SYS_WOTA_SIZE:" + String(wotaTotal));
+    delay(BLE_NOTIFY_GAP_MS);
+    requestUIUpdate = true;
 }
 
 // Lower-case hex of the finished hash.
@@ -283,6 +403,7 @@ static String wotaShaHex() {
 }
 
 void serviceWifiOta() {
+    wotaExpire();
     if (wotaState == WOTA_IDLE) return;
 
     if (sosArmed() || safetyOn() || tripAlert || tripImpactPending || isRecording ||
@@ -293,6 +414,7 @@ void serviceWifiOta() {
     if (wotaState == WOTA_CONNECTING) {
         if (WiFi.status() == WL_CONNECTED) {
             notifyPhone("SYS_WOTA_STATE:downloading");
+            wotaShow("Opening server", "Wi-Fi connected   Keep power on");
             wotaBeginDownload();
             return;
         }
@@ -312,15 +434,15 @@ void serviceWifiOta() {
     static uint8_t buf[WOTA_READ_CHUNK];
     uint32_t budget = WOTA_BYTES_PER_LOOP;
 
-    while (budget > 0 && wotaGot < wotaTotal) {
-        size_t avail = stream->available();
-        if (avail == 0) break;
+    for (int reads=0; reads<8 && budget>0 && wotaGot<wotaTotal; ++reads) {
+        int avail = stream->available();
+        if (avail <= 0) break;
         size_t want = avail;
         if (want > sizeof(buf))            want = sizeof(buf);
         if (want > budget)                 want = budget;
         if (want > wotaTotal - wotaGot)    want = wotaTotal - wotaGot;
 
-        int n = stream->readBytes(buf, want);
+        int n = stream->read(buf, want);
         if (n <= 0) break;
         if (Update.write(buf, n) != (size_t)n) { abortWifiOta(Update.errorString()); return; }
         mbedtls_sha256_update(&wotaSha, buf, (size_t)n);
@@ -336,7 +458,10 @@ void serviceWifiOta() {
         notifyPhone("SYS_WOTA:" + String(pct));
     }
 
+    if (pct >= wotaDrawPct + 10 && millis() - wotaDrawAt >= 1200UL) requestUIUpdate = true;
+
     if (wotaGot >= wotaTotal) {
+        wotaShow("Checking", "Verifying file   Keep power on");
         String got = wotaShaHex();
         if (wotaExpectSha.length() && got != wotaExpectSha) {
             // Not the image that was published. Nothing is switched.
@@ -345,10 +470,10 @@ void serviceWifiOta() {
         }
         if (!Update.end(true)) {
             String why = Update.errorString();
-            wotaCleanup();
-            notifyPhone("SYS_WOTA_ERR:" + why);
+            abortWifiOta(why.c_str());
             return;
         }
+        wotaShow("Restarting", "Verified   Keep power on");
         wotaCleanup();
         notifyPhone("SYS_WOTA_STATE:verified, restarting");
         delay(BLE_NOTIFY_GAP_MS);

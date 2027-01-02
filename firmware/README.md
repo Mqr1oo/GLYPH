@@ -3,7 +3,7 @@
 The software inside GLYPH: the LoRa radio and mesh, encryption, GPS, the e-ink interface, the
 memory card, Bluetooth and updates over Wi-Fi.
 
-[Firmware 02.01.27.11](https://mqr1oo.github.io/GLYPH_/flasher/) | [Source](../source/Arduino/)
+[Firmware 02.01.27.12](https://mqr1oo.github.io/GLYPH_/flasher/) | [Source](../source/Arduino/)
 
 ---
 
@@ -27,6 +27,12 @@ to it. If the update is interrupted, it keeps the firmware it already had.
 
 > A GLYPH running a very old build (with a single application slot) cannot update itself, and the
 > app tells you so. Install the current firmware once over USB, and it updates itself from then on.
+
+The e-paper update screen is available **after installing 02.01.27.12**. On the next Wi-Fi update it shows the connection stage, download progress, verification and restart. Keep power and the hotspot on. If Bluetooth disconnects, reconnect and check the version before retrying.
+
+![Simulated e-paper download](../docs/images/update.png)
+
+If GLYPH stalls at Joining Wi-Fi, check the exact network name, password and 2.4 GHz band. At Opening server, check hotspot internet access. If the device is idle and the installed version is unchanged, retry or use USB-C. Check the version bundled in the Android app before installing.
 
 ## Version numbers
 

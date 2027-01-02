@@ -21,6 +21,7 @@ struct String {
     char value[100];
     String(const char* x){snprintf(value,sizeof(value),"%s",x);}
     String(int n){snprintf(value,sizeof(value),"%d",n);}
+    const char* c_str(){return value;}
     int length(){return strlen(value);}
     bool operator!=(String x){return strcmp(value,x.value)!=0;}
 };
@@ -42,6 +43,11 @@ unsigned millis(){return now;}
 void pingActivity(){}
 void delay(int){}
 void wotaBeginDownload(){}
+bool requestUIUpdate=false;
+int wotaDrawPct=0,stages=0;
+unsigned wotaDrawAt=0;
+void wotaExpire(){}
+void wotaShow(const char*,const char*){stages++;}
 void wotaCleanup(){wotaState=WOTA_IDLE;}
 const char *whyFailed=nullptr;
 void abortWifiOta(const char* reason){whyFailed=reason;wotaCleanup();}
@@ -54,8 +60,9 @@ String wotaShaHex(){return "expected";}
 void mbedtls_sha256_update(int*,uint8_t*,size_t){}
 struct Wifi {int status(){return WL_CONNECTED;}} WiFi;
 struct WiFiClient {
-    size_t available(){return connected && now<45000?50000:0;}
-    int readBytes(uint8_t*,size_t n){assert(n<=4096);return n;}
+    int limit=4096, calls=0;
+    int available(){return connected && now<45000?50000:0;}
+    int read(uint8_t*,size_t n){assert(n<=4096);calls++;return n>(size_t)limit?limit:n;}
 } streamMock;
 struct HTTP {
     WiFiClient* getStreamPtr(){return &streamMock;}
@@ -72,18 +79,21 @@ checks = r"""
 int main(){
     serviceWifiOta();
     assert(progress==8 && wotaGot==8192);
+    streamMock.limit=257;
+    now=1300;
     serviceWifiOta();
-    assert(progress==16 && wotaGot==16384);
+    assert(progress==10 && wotaGot==10248 && streamMock.calls==10 && requestUIUpdate);
+    streamMock.limit=4096;
     urgent=true;
     serviceWifiOta();
-    assert(wotaGot==16384 && !strcmp(whyFailed,"DEVICE BUSY"));
+    assert(wotaGot==10248 && !strcmp(whyFailed,"DEVICE BUSY"));
     urgent=false; low=true; wotaState=WOTA_DOWNLOADING;
     serviceWifiOta();
     assert(!strcmp(whyFailed,"LOW POWER"));
     low=false; connected=false; wotaState=WOTA_DOWNLOADING;
     serviceWifiOta();
     assert(!strcmp(whyFailed,"CONNECTION LOST"));
-    connected=true; wotaState=WOTA_DOWNLOADING; now=46000;
+    connected=true; wotaState=WOTA_DOWNLOADING; now=46300;
     serviceWifiOta();
     assert(!strcmp(whyFailed,"WIFI STALLED") && !ESP.resets);
     now=10; wotaExpectSha="wrong"; wotaState=WOTA_DOWNLOADING; wotaGot=0;
@@ -91,6 +101,7 @@ int main(){
     assert(!ESP.resets && strstr(whyFailed,"DOES NOT MATCH"));
     wotaState=WOTA_DOWNLOADING; wotaGot=0; wotaExpectSha="expected"; wotaLastPct=-1;
     for(int i=0;i<20;i++)serviceWifiOta();
+    assert(stages==3);
     assert(ESP.resets==1 && progress==100 && wotaGot==wotaTotal);
     puts("OTA loop passed with simulated network, flash, checksum and restart");
 }

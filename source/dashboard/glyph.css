@@ -544,7 +544,11 @@ body.is-recording #link-text{display:none}
 .dl-bar{padding:12px 16px;position:relative}
 .dl-bar::before{content:'';position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--line)}
 .dl-top{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:13px;color:var(--ink-2)}
-#ota-name{white-space:normal;overflow-wrap:anywhere;line-height:1.4;font-variant-numeric:tabular-nums}
+#ota-detail{font-size:13px;line-height:1.45;color:var(--ink-2);margin-top:8px;font-variant-numeric:tabular-nums}
+#ota-detail:empty{display:none}
+#ota-bar .dl-track{height:6px}
+#ota-stop{min-height:44px;min-width:44px}
+#ota-name{color:var(--ink);font-size:16px;font-weight:600;white-space:normal;overflow-wrap:anywhere;line-height:1.4;font-variant-numeric:tabular-nums}
 .dl-top span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dl-track{height:4px;border-radius:2px;background:var(--fill);overflow:hidden}
 .dl-fill{height:100%;width:0;background:var(--accent);border-radius:2px;transition:width .2s}

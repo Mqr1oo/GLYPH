@@ -7,10 +7,10 @@
     "app_sha256  checked by the device before it switches to a downloaded image",
     "built       publication date, YYYY-MM-DD"
   ],
-  "version": "02.01.27.11",
+  "version": "02.01.27.12",
   "size": 4194304,
-  "app_size": 1889664,
-  "app_sha256": "c1bde3e1a217a60516c41869243ada46a7779344759e2bbff64b243da3536d04",
+  "app_size": 1892592,
+  "app_sha256": "d4a0daa54ed5af166cac0a50a75f3dccf45258c3eed782c86f087f341de05140",
   "built": "2027-01-02",
-  "notes": "Rescue icon grid, redesigned Medical ID, verified medical saves and Wi-Fi download diagnostics."
+  "notes": "Wi-Fi firmware progress and errors on e-paper, Bluetooth status recovery and bounded network reads."
 }

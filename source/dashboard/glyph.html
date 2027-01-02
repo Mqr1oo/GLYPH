@@ -775,9 +775,10 @@
         <div class="dl-bar hidden" id="ota-bar">
           <div class="dl-top">
             <span id="ota-name" role="status">firmware</span>
-            <button class="link-btn danger" onclick="cancelOta()">Stop</button>
+            <button id="ota-stop" class="link-btn danger" onclick="cancelOta()">Stop</button>
           </div>
           <div class="dl-track"><div class="dl-fill" id="ota-fill"></div></div>
+          <div id="ota-detail"></div>
         </div>
       </div>
     </section>
