@@ -83,6 +83,7 @@ bool processVirtualCommand(String cmd) {
 
     if (cmd.startsWith("CMD_MTNET:"))  { mtSetNet(cmd.substring(10) == "1");           return true; }
     if (cmd.startsWith("CMD_MTPOS:"))  { mtSetShare(cmd.substring(10) == "1");         return true; }
+    if (expeditionCommand(cmd)) return true;
     if (fieldCommand(cmd)) return true;
     if (handleMedicalCommand(cmd) || handleGroupCommand(cmd) || handleSafetyCommand(cmd)) return true;
     if (mtPhoneText(cmd)) return true;
@@ -958,6 +959,7 @@ void startSosBroadcast() {
     sosTurn        = 0;
     sosRepeatIndex = 0;
     sosTotalRounds = 1;
+    rescueSince=millis();
 
     notifyPhone("SYS_SOS:1|1");
     notifyPhone("[SYS] SOS BROADCASTING!");

@@ -124,7 +124,7 @@ function findSettings() {
     }
     let matches = 0;
     for (const section of document.querySelectorAll('#tab-control section.group')) {
-        const area = ['card-medical','card-field','card-trip'].includes(section.id) ? 'field' :
+        const area = ['card-kit','card-medical','card-field','card-trip'].includes(section.id) ? 'field' :
             section.closest('#advanced-body') || ['card-app','card-more'].includes(section.id) ? 'app' : 'device';
         const hit = q ? section.id !== 'card-more' && section.textContent.toLowerCase().includes(q) : area===settingsChoice;
         section.classList.toggle('filtered', !hit);
@@ -821,7 +821,7 @@ function returnBudget(elapsed) {
 const situations=['Ajutor / Help','Ratacit / Lost','Ranire / Injury','Blocat / Stranded','Incendiu / Fire','Inundatie / Flood'];
 let helpTarget='', drillStep=0;
 function closeExercises() {
-    fieldEl('drill').close(); fieldEl('help-sheet').close();
+    fieldEl('drill').close(); fieldEl('help-sheet').close();fieldEl('kit').close();
 }
 function openHelpDraft() {
     fieldEl('rescue').close();

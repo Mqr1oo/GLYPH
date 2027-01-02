@@ -178,7 +178,7 @@ void tripTick() {
 void tripButtons(bool a,bool b,bool c) {
     if(!a && !b && !c) return;
     requestUIUpdate=true;
-    if(tripPage>=8) {
+    if(tripPage==8 || tripPage==9) {
         if(!b) return;
         tripAlert=false; currentState=PAGE_MENU_MAIN; tripReport(); return;
     }
@@ -186,8 +186,11 @@ void tripButtons(bool a,bool b,bool c) {
     if(a || c) {
         confirmPin=false;
         if(a) currentState=PAGE_MENU_MAIN;
-        else tripPage=(tripPage+1)%8;
-    } else if(tripPage==0) tripCheck();
+        else {
+            tripPage=tripPage==7?10:tripPage>=16?0:tripPage+1;
+        }
+    } else if(tripPage>=10) expeditionButton();
+    else if(tripPage==0) tripCheck();
     else if(tripPage==1) {
         if(simActive || !tripRadio() || sosArmed() || testSent || (testAt && millis()-testAt<60000UL)) {
             tripNote="Radio off / wait 60s";
@@ -239,6 +242,7 @@ void tripMap(double lat,double lon,double scale,double cosLat,int cx,int cy,int 
     u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
 }
 void tripRender() {
+    if(tripPage>=10) {expeditionRender();return;}
     const int w=display.width()-30;
     display.fillScreen(GxEPD_WHITE);
     const char *head[]={"CHECK","TEAM TEST","RADIO PIN","FALL CHECK","RETURN","CAR","SHELTER","EXIT","RETURN MARGIN","POSSIBLE FALL"};

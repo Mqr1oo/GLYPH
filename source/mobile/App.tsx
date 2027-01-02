@@ -16,7 +16,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, AppState, BackHandler, FlatList, Linking, Modal,
+  ActivityIndicator, Alert, AppState, BackHandler, FlatList, Linking, Modal,
   PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -625,6 +625,14 @@ export default function App() {
             onShouldStartLoadWithRequest={req => {
               // The app's own pages stay inside; anything else (the site,
               // GitHub, the flasher page) opens in the browser.
+              // This local page uses the browser's one-shot location permission.
+              // It receives no BLE bridge, messages or device position.
+              if (origin && req.url === origin + '/dashboard/phone-gps.html') {
+                Linking.openURL(req.url).catch(() => {
+                  Alert.alert('Phone GPS', 'No browser available.');
+                });
+                return false;
+              }
               if (sameOrigin(req.url, origin) || req.url.startsWith('about:') || req.url.startsWith('blob:')) return true;
               Linking.openURL(req.url).catch(() => {});
               return false;

@@ -136,7 +136,7 @@ Run the tests with `./test/run.sh` (needs `g++` and `libmbedtls-dev`).
 GPL-3.0. See [LICENSE](LICENSE).
 
 
-## Offline field tools · 02.01.27.5
+## Offline field tools · 02.01.27.6
 
 [Download Europe for microSD](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Europe.zip). Extract GLYPH to the card root. Press B in Map for 5KM or 20KM. W and H mark unverified water points and huts. Regional relief © GEBCO Compilation Group (2025) via GMT, lines from Natural Earth and POIs [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). To rebuild use Python 3, numpy, Pillow and curl with python tools/europe.py DIRECTORY --download. Verify with python test/atlas.py DIRECTORY/GLYPH-Europe.zip.
 
@@ -146,10 +146,18 @@ Open Field on GLYPH for the SD check, Team test, ACK pin, local fall prompt, ret
 
 [Romania streets](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Romania.zip) from Geofabrik, (c) OpenStreetMap contributors, ODbL 1.0. Merge GLYPH folders. Press B for 200M or 1KM. Rebuild with osmium and python tools/roads.py romania.osm.pbf GLYPH-Romania.zip.
 
-### Field tools in 02.01.27.5
+### Field tools in 02.01.27.6
 
 - Field > RADIO PIN enables a temporary map pin at your own position when an acknowledgement arrives. Open Settings > Safety > Last ACK on map. Coverage can change.
 - Load a KML on GLYPH to check readability of European GLA cells along the cached route. Field > CHECK repeats the test. Independent GLR streets are outside its scope.
 - Field > RETURN estimates minutes to 20% minus elapsed recording time and 30 minutes. Consumption and return time may vary.
 - SOS > RO / EN message prepares a bilingual draft. Confirm the recipient, position and UTC time before sending in Messages.
 - SOS > Practice simulates an alert on the phone without transmitting. Physical SOS controls and real timers remain live.
+
+### Expedition instruments
+
+Merge [GLYPH-Field.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.6/GLYPH-Field.zip) into the microSD root. Keep both GLYPH/ and books/. Includes 17,761 Romanian resource points from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Geofabrik (ODbL) and eight short Romanian reference texts with sources. Availability, access and water quality are unverified.
+
+- On GLYPH press C in Field to reach Resources, Terrain, experimental DR, Environment, Black Box, Battery and Route. Terrain needs the Europe atlas. Motion estimates are isolated from real GPS and SOS. Never navigate by DR.
+- Settings > Safety > Field instruments includes Guardian, radio history, phone GPS via the local browser page, environmental limits and battery estimates. No automatic phone location sharing.
+- The rescue screen shows elapsed time and battery. An ACK is not evidence that responders are coming. Test hardware before departure.

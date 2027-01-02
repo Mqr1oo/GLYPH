@@ -1,5 +1,15 @@
 # What's new in GLYPH
 
+## Firmware 02.01.27.6 and Android 1.3.2 update
+
+### Expedition instruments
+
+Merge [GLYPH-Field.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.6/GLYPH-Field.zip) into the microSD root. Keep both GLYPH/ and books/. Includes 17,761 Romanian resource points from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Geofabrik (ODbL) and eight short Romanian reference texts with sources. Availability, access and water quality are unverified.
+
+- On GLYPH press C in Field to reach Resources, Terrain, experimental DR, Environment, Black Box, Battery and Route. Terrain needs the Europe atlas. Motion estimates are isolated from real GPS and SOS. Never navigate by DR.
+- Settings > Safety > Field instruments includes Guardian, radio history, phone GPS via the local browser page, environmental limits and battery estimates. No automatic phone location sharing.
+- The rescue screen shows elapsed time and battery. An ACK is not evidence that responders are coming. Test hardware before departure.
+
 ## Firmware 02.01.27.5 and Android 1.3.2 update
 
 ### Field tools in 02.01.27.5

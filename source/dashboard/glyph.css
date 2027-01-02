@@ -1299,3 +1299,17 @@ body:has(#tab-comms.active) #sec-badge{display:none}
 #help-sheet #help-chat,#drill #drill-next,#ack-place{background:#2755d7;color:white}
 #ack-place{width:100%;margin-top:8px;border-radius:14px;min-height:44px;font-weight:600}
 #help-sheet button:disabled{opacity:.5}
+
+.kit-open{display:flex;align-items:center;text-align:left;justify-content:space-between;width:100%;padding:16px;border:1px solid #335396;background:#142955;border-radius:16px;color:var(--ink);font-weight:600}
+.kit-open b{font-size:24px;color:#a6c1ff}
+.kit-open small{display:block;color:#cad9ff;font-weight:400;margin-top:5px}
+#kit details{border-top:1px solid var(--line);padding:4px 0}
+#kit details[open]{padding-bottom:16px}
+#kit summary{padding:14px 0;cursor:pointer;font-size:16px;font-weight:600}
+#kit summary::marker{color:#7aa3ff}
+#kit label{display:block;padding:10px 0;overflow-wrap:anywhere}
+#kit .input-box{display:block;margin-top:6px;color:var(--ink);background:#102040;padding:10px}
+#kit input[type=checkbox]{width:21px;height:21px;vertical-align:middle;accent-color:#305dec}
+#kit .kit-url{display:block;margin-top:12px;padding:13px;border-radius:14px;text-decoration:none;background:#2959da;color:white;text-align:center}
+#kit button:disabled{opacity:.6}
+#guard-list small{line-height:1.55}

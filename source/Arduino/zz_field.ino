@@ -8,6 +8,8 @@ void sendField() {
     notifyPhone(buf);
     delay(BLE_NOTIFY_GAP_MS);
     tripReport();
+    delay(BLE_NOTIFY_GAP_MS);
+    expeditionReport();
 }
 
 bool fieldCommand(const String &cmd) {
@@ -41,6 +43,9 @@ void fieldTick() {
             fabs(lat) <= 90 && fabs(lon) <= 180) {
             snprintf(fieldFix,sizeof(fieldFix),"LAST %.5f,%.5f %04u-%02u-%02u %02u:%02uZ",
                      lat,lon,gpsYear,gpsMonth,gpsDay,gpsHour,gpsMinute);
+            if(gnssFixType==3 && isfinite(lastAlt))
+                snprintf(lastDetail,sizeof(lastDetail),"ALT %.0fm / SOS receipt unknown",lastAlt);
+            else strcpy(lastDetail,"ALT -- / SOS receipt unknown");
             seen = lastGnssSampleMs;
         }
         xSemaphoreGive(i2cMutex);
@@ -49,6 +54,7 @@ void fieldTick() {
     previous = now;
     const bool blocked = batteryCharging() || batSettling || batAvgV < 0.5f || simActive;
     const int pct = batteryShownPercent();
+    learnUse();
     fieldDrain.sample(now,pct,(int)currentPowerMode,blocked);
     if (pct >= 25 && !blocked) reserveLatched = false;
     if (blocked || !autoReserve || reserveLatched || currentPowerMode != NORMAL_MODE ||

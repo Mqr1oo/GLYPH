@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>GLYPH / Phone GPS</title>
+<style>
+body{background:#071021;color:#f5f8ff;font:16px/1.5 system-ui;margin:12vh auto;max-width:400px;padding:16px}
+b{color:#9cbaff;letter-spacing:.25em}p{color:#bac7df}
+button,input{box-sizing:border-box;display:block;width:100%;padding:15px;margin-top:16px;border:0;border-radius:15px;background:#2856d9;color:white;font:inherit}
+input{background:#172a4a}button:disabled{opacity:.5}
+</style>
+<b>GLYPH</b><h1>Phone position</h1>
+<p>One browser reading. Copy it back to GLYPH within five minutes. This page does not transmit your position.</p>
+<button id="locate">Locate once</button>
+<p id="status" role="status"></p><input readonly aria-label="Phone position" id="fix"><button id="copy" disabled>Copy for GLYPH</button>
+<script>
+const el=id=>document.getElementById(id);
+el('locate').onclick=()=>{
+ el('copy').disabled=true;el('fix').value='';
+ el('status').textContent='Waiting for location...';
+ const failed=()=>{el('status').textContent='No position. Check browser permission and phone location.';};
+ if(!navigator.geolocation)return failed();
+ navigator.geolocation.getCurrentPosition(p=>{
+  const c=p.coords;
+  el('fix').value=[c.latitude.toFixed(6),c.longitude.toFixed(6),Math.floor(p.timestamp),Math.ceil(c.accuracy)].join(',');
+  el('status').textContent='Accuracy +/- '+Math.ceil(c.accuracy)+' m / '+new Date(p.timestamp).toLocaleTimeString();
+  el('copy').disabled=false;
+ },failed,{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+};
+el('copy').onclick=async()=>{
+ el('fix').select();
+ try {await navigator.clipboard.writeText(el('fix').value);el('status').textContent='Copied. Return to GLYPH and paste.';}
+ catch {el('status').textContent='Select the entire reading and copy it.';}
+};
+</script></html>

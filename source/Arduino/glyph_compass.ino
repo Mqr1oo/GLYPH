@@ -61,7 +61,14 @@ static bool fitSweep() {
 }
 
 void compassService() {
-    const bool page = currentState==PAGE_COMPASS && !sosArmed();
+    const bool dr=currentState==PAGE_TRIP && tripPage==12 && !sosArmed() && !simActive;
+    static bool gyro=false;
+    if(imu_ok && dr!=gyro && xSemaphoreTake(i2cMutex,pdMS_TO_TICKS(5))==pdTRUE) {
+        imu.setGyroDataRate(dr?LSM6DS_RATE_52_HZ:LSM6DS_RATE_SHUTDOWN);
+        xSemaphoreGive(i2cMutex);
+        gyro=dr;
+    }
+    const bool page = (currentState==PAGE_COMPASS || dr) && !sosArmed();
     const uint32_t now=millis();
     if (mag_ok && page!=compassSampling && xSemaphoreTake(i2cMutex,pdMS_TO_TICKS(5))==pdTRUE) {
         mag.setOperationMode(page ? LIS3MDL_CONTINUOUSMODE : LIS3MDL_POWERDOWNMODE);

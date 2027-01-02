@@ -7,10 +7,10 @@
     "app_sha256  checked by the device before it switches to a downloaded image",
     "built       publication date, YYYY-MM-DD"
   ],
-  "version": "02.01.27.5",
+  "version": "02.01.27.6",
   "size": 4194304,
-  "app_size": 1820048,
-  "app_sha256": "116a24990e2838ede5f6c02afda67d8376ed096b3e61f6f4d0f4577ded022c4f",
+  "app_size": 1840080,
+  "app_sha256": "4d65077e5dbb6779be385e5a4d8ede391a88341ede917ea3fddbd244e2d3ba70",
   "built": "2027-01-02",
-  "notes": "Automatic Europe route cell checks, opt-in last radio ACK location and battery return margin."
+  "notes": "Field instruments, terrain profiles, rescue display, resources and experimental motion estimates."
 }

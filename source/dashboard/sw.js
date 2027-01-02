@@ -5,7 +5,7 @@
 // HTML-ul si fisierele aplicatiei merg network-first (cu fallback pe cache
 // offline); doar bibliotecile de pe CDN merg cache-first.
 
-const CACHE_VERSION = 'v27';
+const CACHE_VERSION = 'v28';
 const CACHE_NAME = 'GLYPH-' + CACHE_VERSION;
 
 const ASSETS = [
@@ -25,6 +25,8 @@ const ASSETS = [
   './glyph-device.js',
   './glyph-people.js',
   './field.js',
+  './expedition.js',
+  './phone-gps.html',
   './glyph-group.js',
   './glyph-safety.js',
   './vendor/toqr/toqr.js',

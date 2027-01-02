@@ -65,3 +65,5 @@ glyph.system@gmail.com.
 Anyone nearby can read the medical card on e-paper during opt-in standby or after a controlled low-battery shutdown with saved details. The image may persist without power.
 
 The optional radio pin shares your position at acknowledgement with the paired phone until disconnect. The board keeps it in RAM for up to 24 hours. Help drafts include location when available. Sending to a public channel shares that information publicly.
+
+Optional Black Box stores up to 1440 unencrypted location, motion, radio event and environment records on microSD. Disable and remove GLBOX.LOG to erase them. Optional radio history stores up to 100 transmit positions on this phone until turned off. Guardian selections and the last disconnected position are in memory. Phone GPS opens a local browser page. Copying a reading places it in the system clipboard. Battery estimates and environmental thresholds are stored on GLYPH.

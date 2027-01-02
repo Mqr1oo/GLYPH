@@ -431,6 +431,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
         <span>Romania · streets<small>ZIP · 79 MB · extract to card</small></span>
       </a>
+      <a class="atlas-link" href="https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.6/GLYPH-Field.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+        <span>Rescue · Romania<small>ZIP · Resources + 8 guides</small></span>
+      </a>
       <small>GEBCO 2025 · Natural Earth · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></small>
     </section>
     <section id="saved-maps" class="group hidden">
@@ -603,6 +607,10 @@
       <div class="group-foot">Your place: off, only your team knows it. Internet: a Meshtastic node with internet near you can carry your public messages, and a public SOS, to people far away. Team and private messages never go that way.</div>
     </section>
 
+    <section class="group" id="card-kit">
+      <div class="group-head"><span>Expedition</span></div>
+      <button class="kit-open" onclick="openKit()"><span>Field instruments<small id="kit-status">Guardian, radio history and backup GPS</small></span><b aria-hidden="true">&rsaquo;</b></button>
+    </section>
     <section class="group hidden" id="card-trip">
       <div class="group-head"><span>Field check</span></div>
       <div class="card" id="trip-summary"></div>
@@ -1072,7 +1080,49 @@
     <button id="help-draft" onclick="openHelpDraft()">RO / EN message</button>
     <button id="help-test" onclick="openDrill()">Practice</button>
   </div>
+  <button onclick="this.parentNode.close();openKit('backup')">Phone GPS / last link</button>
   <button id="rescue-med" onclick="this.parentNode.close();showMedical()">Medical card</button>
+</dialog>
+<dialog id="kit" class="field-sheet">
+  <button class="link-btn" onclick="this.parentNode.close()">Close</button><h2>Expedition</h2>
+  <details id="kit-guardian"><summary>Guardian</summary>
+    <small>Session only. Last reported position may predate radio contact. Distance is a straight line.</small>
+    <label>Distance in metres<input class="input-box" type="number" id="guard-limit" min="50" max="50000" value="500"></label>
+    <label>Silence in minutes<input class="input-box" type="number" id="guard-min" min="1" max="120" value="15"></label>
+    <div id="guard-list"></div>
+  </details>
+  <details id="kit-radio"><summary>Radio history</summary>
+    <small>Save up to 100 local transmit positions on this phone. No message content. Past reception does not guarantee coverage.</small>
+    <label><input id="radio-log" type="checkbox" onchange="radioOpt(this.checked)"> Save positions</label>
+    <p id="radio-count"></p>
+    <button id="radio-show" onclick="showRadioMap()">Show on map</button>
+    <button onclick="wipeRadio()">Erase history</button>
+  </details>
+  <details id="kit-backup"><summary>Phone GPS / last link</summary>
+    <button id="lost-link" onclick="showLost()">No linked position yet</button>
+    <small>Last GLYPH fix before disconnect, kept until the app closes.</small>
+    <a class="kit-url" href="phone-gps.html">Open phone GPS</a>
+    <small>Use the browser to get a position. Paste the result below. Never used for radio SOS.</small>
+    <input id="backup-pos" class="input-box" placeholder="Paste phone GPS" aria-label="Phone position">
+    <button onclick="importBackup()">Show phone position</button>
+    <small id="backup-error" role="status"></small>
+  </details>
+  <details id="kit-weather"><summary>Environment</summary>
+    <p id="kit-env"></p>
+    <label>Low limit, C<input class="input-box" type="number" id="kit-cold" min="-40" max="79"></label>
+    <label>High limit, C<input class="input-box" type="number" id="kit-hot" min="-39" max="80"></label>
+    <button id="kit-save" onclick="saveLimits()">Save on GLYPH</button>
+    <small>Case sensor. Rapid change flags 5 C or +15 RH points in about 5 min.</small>
+  </details>
+  <details id="kit-energy"><summary>Battery estimates</summary>
+    <div id="kit-rates"></div><small>Minutes to 20% based on observed drain. Learns separately below 5 C. Each sample needs 30 min and a 4-point drop.</small>
+  </details>
+  <details id="kit-device"><summary>On GLYPH</summary>
+    <p id="kit-box"></p><small>Field &gt; BLACK BOX. B twice starts a private log on the card. Data is unencrypted. B stops it. Delete GLBOX.LOG separately.</small>
+    <p>Field &gt; RESOURCES / TERRAIN / DR / ROUTE</p>
+    <small>C changes pages. B cycles the selected instrument. DR is experimental. Keep level and pointed forward. Do not navigate by the estimate.</small>
+    <button onclick="this.closest('dialog').close();switchTab('tab-files');setFilesView('maps');fieldEl('atlas-europe').scrollIntoView()">Open Files</button>
+  </details>
 </dialog>
 <dialog id="help-sheet" class="field-sheet">
   <button class="link-btn" onclick="this.parentNode.close()">Close</button>
@@ -1156,5 +1206,6 @@
 <script src="glyph-group.js"></script>
 <script src="glyph-safety.js"></script>
 <script src="field.js"></script>
+<script src="expedition.js"></script>
 </body>
 </html>

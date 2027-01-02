@@ -323,6 +323,7 @@ void renderMap() {
                              [&](int x, int y) { display.fillRect(x, y, 2, 2, GxEPD_BLACK); });
         }
 
+        if (!simActive) routeFlag();
         if (!simActive) tripMap(centerLat,centerLon,scale,cosLat,mapCX,mapCY,contentW,scrH);
         if (hasFix || last) {
             int userX = mapCX + (posLon - centerLon) * scale * cosLat;
@@ -1044,7 +1045,7 @@ void renderSosScreen() {
 
     u8g2Fonts.setFont(u8g2_font_helvB24_tf);
     const char *sos = "SOS";
-    u8g2Fonts.setCursor((w - u8g2Fonts.getUTF8Width(sos)) / 2, 34);
+    u8g2Fonts.setCursor((w - u8g2Fonts.getUTF8Width(sos)) / 2, 29);
     u8g2Fonts.print(sos);
 
     char line[64];
@@ -1056,18 +1057,23 @@ void renderSosScreen() {
         snprintf(line, sizeof(line), "%s %ld:%02ld", tr_sos_next[currentLang], s / 60, s % 60);
     }
     u8g2Fonts.setFont(u8g2_font_helvB10_tf);
-    u8g2Fonts.setCursor((w - u8g2Fonts.getUTF8Width(line)) / 2, 56);
+    u8g2Fonts.setCursor((w - u8g2Fonts.getUTF8Width(line)) / 2, 46);
     u8g2Fonts.print(line);
 
-    if (hasGpsFix || simActive) {
+    if (liveGnssFix() && !simActive) {
         double lat, lon;
         getGpsPosition(lat, lon);
         snprintf(line, sizeof(line), "%.5f, %.5f", lat, lon);
     } else {
         snprintf(line, sizeof(line), "%s", tr_no_fix[currentLang]);
     }
-    u8g2Fonts.setFont(u8g2_font_6x12_tf);
-    u8g2Fonts.setCursor((w - u8g2Fonts.getUTF8Width(line)) / 2, 76);
+    u8g2Fonts.setFont(u8g2_font_helvB12_tf);
+    u8g2Fonts.setCursor((w - u8g2Fonts.getUTF8Width(line)) / 2, 66);
+    u8g2Fonts.print(line);
+
+    rescueStats(line,sizeof(line));
+    u8g2Fonts.setFont(u8g2_font_5x7_tf);
+    u8g2Fonts.setCursor((w-u8g2Fonts.getUTF8Width(line))/2,82);
     u8g2Fonts.print(line);
 
     // How to stop it: a white pill at the bottom.

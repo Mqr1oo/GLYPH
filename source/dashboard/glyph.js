@@ -265,6 +265,7 @@ function scheduleReconnect() {
 }
 
 function onDisconnected() {
+    kitDisconnected();
     isConnected = false;
     // FIX: rxChar/txChar ramaneau setate dupa deconectare, deci sendCmd()
     // credea ca mai e conectat si arunca exceptii in loc sa avertizeze userul.
@@ -467,6 +468,7 @@ function handleIncomingData(event) {
         boardHeading=isConnected && /^SYS_MAG:[0-9]{1,3}$/.test(val) && deg<360 ? {deg,at:Date.now()} : null;
         updateField(); return;
     }
+    if (val.startsWith("SYS_KIT:")) { kitReport(val.slice(8));return; }
     if (val.startsWith("SYS_TRAIL:")) { receiveTrail(val.slice(10)); return; }
     if (val.startsWith("SYS_GUARD:")) { receiveTrip(val.slice(10)); return; }
     if (val.startsWith("SYS_FIELD:")) { receiveField(val.slice(10)); return; }
@@ -636,6 +638,7 @@ function handleIncomingData(event) {
         const match = /^SYS_TXSTATUS:(M[a-z0-9]{1,19})\|(sent|heard|relayed|failed|rejected)$/.exec(val);
         if (match && deviceCaps.has('txref')) {
             const [, id, status] = match;
+            markTransmission(id,status);
             if (writingTx.has(id)) { writingTx.set(id, status); return; }
             clearTimeout(pendingTx.get(id)?.timer);
             pendingTx.delete(id);

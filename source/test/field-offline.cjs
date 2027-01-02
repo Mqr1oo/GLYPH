@@ -48,11 +48,11 @@ const server = http
         headless: true,
         args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"],
       }),
-      p = await b.newPage({
+      context = await b.newContext({
         viewport: { width: Number(process.env.QA_WIDTH) || 390, height: 844 },
         isMobile: true,
         hasTouch: true,
-      });
+      }), p = await context.newPage();
     try {
       p.on("pageerror", (err) =>
         errors.push("ERROR", err.message, err.stack.slice(0, 240)),
@@ -72,6 +72,16 @@ const server = http
       blocked = true;
       await p.context().setOffline(true);
       await p.reload();
+      const spare=await p.context().newPage();
+      await spare.addInitScript(()=>{
+        Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition:cb=>cb({
+          coords:{latitude:45.123,longitude:25.123,accuracy:11},timestamp:Date.now()
+        })}});
+      });
+      await spare.goto(new URL("phone-gps.html",p.url()).href);
+      await spare.click("#locate");
+      assert((await spare.inputValue("#fix")).startsWith("45.123000,25.123000,"));
+      await spare.close();
       const snap = async (k) => {
         await p.waitForTimeout(500);
         if (process.env.QA_SHOTS)
@@ -115,6 +125,31 @@ const server = http
         ].forEach(rx);
       });
       await snap("gps");
+      await p.evaluate(()=>{
+        rx("SYS_KIT:1|1|-5|35|0|4.5|17.3|450|620|300|-1|2160|0");
+        if(kitData.rest[2]!==300) throw Error("Kit status");
+        if(!guardianCheck({at:Date.now()-960000,lat:null,lon:null}).alarm) throw Error("silence");
+        if(guardianCheck({at:Date.now(),lat:47,lon:24}).alarm!=="Beyond limit") throw Error("separation");
+        if(guardianCheck({at:Date.now(),lat:null,lon:24}).alarm) throw Error("no location");
+        markTransmission("M1","sent");
+        if(radioPending.size) throw Error("radio opt in");
+        fieldEl("radio-log").checked=true;
+        markTransmission("M1","sent");markTransmission("M1","heard");
+        if(radioSamples.length!==1) throw Error("radio history");
+        showRadioMap();wipeRadio();
+        if(radioSamples.length || radioLayer) throw Error("clear history");
+        openKit("energy");
+      });
+      assert((await p.textContent("#kit-rates")).includes("5h 0m"));
+      await snap("expedition");
+      await p.evaluate(()=>{
+        fieldEl("kit").close();
+        fieldEl("backup-pos").value="45,25,100,2";importBackup();
+        if(backupLayer) throw Error("stale phone fix");
+        fieldEl("backup-pos").value="45,25,"+Date.now()+",5";importBackup();
+        if(!backupLayer || lastDeviceFix.lat===45) throw Error("phone GPS isolation");
+        backupLayer.remove();backupLayer=null;switchTab("tab-status");
+      });
       await p.click(".sos-access");
       await p.click("#help-test");
       await snap("practice");
@@ -431,7 +466,8 @@ const server = http
       assert(await p.isVisible("#area-list button"));
       await p.waitForTimeout(3000);
       assert((await p.getAttribute("#atlas-europe a.atlas-link:first-of-type","href")).endsWith("GLYPH-Europe.zip"));
-      assert((await p.getAttribute("#atlas-europe a.atlas-link:last-of-type","href")).endsWith("GLYPH-Romania.zip"));
+      assert((await p.getAttribute("#atlas-europe a.atlas-link:nth-of-type(2)","href")).endsWith("GLYPH-Romania.zip"));
+      assert((await p.getAttribute("#atlas-europe a.atlas-link:last-of-type","href")).endsWith("GLYPH-Field.zip"));
       await snap("files");
       await p.click("#area-list button");
       await p.waitForTimeout(1000);

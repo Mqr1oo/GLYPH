@@ -1,8 +1,8 @@
-# GLYPH în teren · 02.01.27.5
+# GLYPH în teren · 02.01.27.6
 
 ## Instalare
 
-Instalează [GLYPH 1.3.2](https://github.com/Mqr1oo/GLYPH/releases/latest) și pornește aplicația cu internet. După descărcarea actualizării, redeschide-o. Verifică versiunea 02.01.27.5 înainte să instalezi firmware-ul prin USB. Dacă apare vechiul ecran de activare, poți folosi direct [instalatorul USB](https://mqr1oo.github.io/GLYPH_/flasher/) de pe calculator.
+Instalează [GLYPH 1.3.2](https://github.com/Mqr1oo/GLYPH/releases/latest) și pornește aplicația cu internet. După descărcarea actualizării, redeschide-o. Verifică versiunea 02.01.27.6 înainte să instalezi firmware-ul prin USB. Dacă apare vechiul ecran de activare, poți folosi direct [instalatorul USB](https://mqr1oo.github.io/GLYPH_/flasher/) de pe calculator.
 
 ## Teren pe e-paper
 
@@ -41,7 +41,7 @@ Deschide BUSOLA din meniul principal. A revine la meniu. Nordul este sus pe cadr
 
 ## Date de la sateliți, fără internet
 
-În Home, apasă cadranul pentru direcția de deplasare și precizie. Altitudinea apare cu poziție 3D și firmware 02.01.27.5. PDOP descrie geometria sateliților folosiți. Un număr mai mic este mai favorabil. Estimarea până la apus folosește poziția și ceasul telefonului, după [metoda NOAA](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF). Relieful poate scurta lumina disponibilă.
+În Home, apasă cadranul pentru direcția de deplasare și precizie. Altitudinea apare cu poziție 3D și firmware 02.01.27.6. PDOP descrie geometria sateliților folosiți. Un număr mai mic este mai favorabil. Estimarea până la apus folosește poziția și ceasul telefonului, după [metoda NOAA](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF). Relieful poate scurta lumina disponibilă.
 
 Receptorul [SAM-M8Q](https://www.u-blox.com/en/product/sam-m8q-module) primește date GNSS. GLYPH transmite mesajele prin LoRa terestru. Nu există un serviciu de SOS prin satelit în această versiune.
 
@@ -112,3 +112,28 @@ Pentru un acumulator de 3.400 mAh, la 100 mA medie ar fi teoretic 34 h până la
 2. Folosește harta, înregistrarea și radioul ca într-o ieșire obișnuită. La 20% notează timpul trecut. Evită descărcarea completă pentru acest test.
 3. Salvează climate.csv din Files → SD card. Compară coloanele Battery_pct, Mode, V și C. Exclude perioadele cu Charging activ. Dacă jurnalul are pauze, folosește orele notate pentru durata totală.
 4. Repetă separat în Eco cu aceeași utilizare. Păstrează marjă pentru frig, transmisii și uzura celulei.
+
+## Expediție · 02.01.27.6
+
+Descarcă [GLYPH-Field.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.6/GLYPH-Field.zip) și extrage la rădăcina cardului FAT32. Unește folderele GLYPH și books. Exemple după extragere: /GLYPH/P00.GPO și /books/01 Prim ajutor.txt. Păstrează arhivele anterioare de relief și drumuri deja extrase. Pachetul nu conține hărțile mari.
+
+### Pe aparat, fără telefon
+
+În Field / Teren apasă C pentru pagina următoare și A pentru ieșire. După EXIT urmează instrumentele noi.
+
+- **RESOURCES**. Cu GPS și card caută cele mai apropiate cinci puncte cartografiate din categoria aleasă pe o rază de 100 km. B schimbă categoria și recalculează. Distanța și direcția sunt în linie dreaptă, din poziția de la începutul căutării. Datele OSM din România pot indica centrul unei clădiri. Verifică separat accesul, programul, existența dotărilor și calitatea apei.
+- **TERRAIN**. B rotește profilul de 6 km cu 45°. Atlasul Europei furnizează eșantioane la 500 m. SUNSET estimează apusul pe orizont plat. SHADE caută obstacole în ultimele două ore înainte de apus, la pași de 10 min și 1 km până la 10 km. Poate rata umbre mai timpurii, obstacole locale sau variații meteo. Nu folosi aceste valori ca timp garantat de lumină.
+- **DR / TEST**. Calibrează MAG, ține GLYPH orizontal, cu vârful înainte, și deschide pagina cât încă ai GPS. După pierderea poziției estimează până la 140 pași sau 2 min la 70 cm/pas. Cercul este ilustrativ. Erorile pot fi mult mai mari. B șterge calculul. Nu alimentează SOS, traseul sau poziția GPS.
+- **ENVIRONMENT**. Minime și maxime de la pornire sau resetare cu B. Senzorul din carcasă nu măsoară temperatura corpului. Schimbarea rapidă urmărește 5 °C sau o creștere cu 15 puncte de umiditate în circa 5 min.
+- **BLACK BOX**. Dezactivat inițial. Două apăsări B permit înregistrarea. Încă una oprește scrierea. GLBOX.LOG păstrează pe card până la 1440 de înregistrări în clar. Antetul BOX1 indică următorul slot. Coloane: UTC, secunde de la pornire, latitudine, longitudine, altitudine, viteză, direcție, temperatură, umiditate, baterie, impact, ACK, SOS. Aproximativ un minut între înregistrări, cu evenimente suplimentare. Poate avea pauze în standby, transferuri și emisie SOS. Nu garantează captarea incidentelor. Șterge separat fișierul dacă dorești eliminarea datelor.
+- **BATTERY**. B schimbă între Normal, Eco, Tracking, Rescue și Standby. Minute până la 20%, pe baza ferestrelor de cel puțin 30 min și 4 puncte procentuale, separat sub 5 °C. Valorile sunt estimări. Nu activa SOS real pentru calibrare.
+- **ROUTE**. Pentru diferențe aproximative de nivel folosește un KML continuu din apropiere și atlasul Europei. B recalculează. Înregistrarea activă urmărește la 30 s bucle, progres slab, abateri repetate și sens invers. GPS-ul imprecis sau serpentinele pot produce avertismente false.
+- **SOS**. Ecranul arată durata, bateria, ultima confirmare radio generică și estimarea până la rezervă când există date. Confirmarea nu dovedește primirea alertei. Nu contactează 112. În timpul alertei se suspendă profilul, scanările de traseu și instrumentele de mișcare. La oprirea controlată din lipsă de energie, Last GPS on e-ink permite afișarea ultimei poziții cu ora și altitudinea disponibilă. Fișa medicală salvată rămâne vizibilă. Pierderea bruscă a alimentării poate împiedica actualizarea.
+- **Books**. Opt fișe scurte în română, cu surse la final. Sunt rezumate orientative, fără validare clinică individuală.
+
+### Telefon · Settings > Safety > Field instruments
+
+- **Guardian**. Bifează nodurile Meshtastic și alege pragurile. Monitorizarea este locală, în sesiunea conectată. Vârsta contactului radio nu indică vârsta poziției. Aplicația suspendată, pierderea BLE sau lipsa datelor pot împiedica avertizările.
+- **Radio history**. Activare opțională. Până la 100 de poziții de transmisie pe telefon, pentru mesajele cu identificator și GPS. Albastru înseamnă confirmare în ultima oră, galben mai veche, roșu fără confirmare în 90 s. Unele mesaje nu solicită confirmare. Harta nu dovedește prezența sau lipsa semnalului. Dezactivarea șterge istoricul.
+- **Phone GPS / last link**. Ultima poziție a dispozitivului la întreruperea legăturii rămâne în memoria aplicației. Pentru o poziție separată folosește Open phone GPS, acordă browserului acces, copiază rezultatul și lipește-l în GLYPH în cel mult 5 min. Coordonatele pot rămâne în clipboard. Pagina locală nu trimite date către GLYPH prin radio.
+- **Environment** și **Battery estimates**. Alege pragurile pe aparat din aplicație și verifică autonomia învățată. Avertizările depind de legătură și notificări.

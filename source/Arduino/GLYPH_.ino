@@ -47,7 +47,7 @@
 // aplicatia compara acest numar cu cel de pe site ca sa spuna daca aparatul a
 // ramas in urma. Doua compilari diferite sub acelasi numar inseamna ca ti se
 // spune "up to date" cand nu esti. flasher/publish.py refuza sa publice asa.
-const String OS_VERSION = "02.01.27.5";
+const String OS_VERSION = "02.01.27.6";
 
 #define PIN_BAT_ADC        1   
 #define BTN_PIN            0   
@@ -187,6 +187,18 @@ void tripMap(double lat,double lon,double scale,double cosLat,int cx,int cy,int 
 volatile bool tripDetect=false,tripImpactPending=false;
 bool tripAlert=false;
 int tripPage=0;
+volatile float fieldYawRate=0;
+volatile uint32_t fieldImuAt=0, fieldImpactAt=0;
+uint32_t rescueSince=0;
+char lastDetail[46]="";
+void expeditionTick();
+void routeFlag();
+void expeditionButton();
+void expeditionRender();
+void rescueStats(char *buf,size_t len);
+void learnUse();
+void expeditionReport();
+bool expeditionCommand(const String &cmd);
 void sendField();
 bool fieldCommand(const String &cmd);
 void flipRoute();
@@ -811,6 +823,7 @@ void loop() {
     serviceMt();
     serviceSafety();
     compassService();
+    expeditionTick();
     confirmFirmware();
 
     if (promptNeedsResend && deviceConnected && !introMode) {

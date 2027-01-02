@@ -50,6 +50,7 @@ void enterDeepSleep8Min(bool showUI) {
             u8g2Fonts.setFont(u8g2_font_6x12_tf);
             u8g2Fonts.setCursor(8,88);
             u8g2Fonts.print(fix.substring(split+1) + " UTC");
+            u8g2Fonts.setCursor(8,108);u8g2Fonts.print(lastDetail);
         }
         display.update();
     } else if (showUI) {

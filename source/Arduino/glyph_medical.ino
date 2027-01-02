@@ -132,8 +132,9 @@ void renderMedical() {
     }
     u8g2Fonts.setForegroundColor(GxEPD_BLACK);
     u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
-    int y = medBlock("ALLERGY", medField(MED_ALLERGY), 31, 3);
-    y = medBlock("MEDICAL", medField(MED_CONDITION), y, 3);
+    if(location) { u8g2Fonts.setFont(u8g2_font_5x7_tf);u8g2Fonts.setCursor(3,36);u8g2Fonts.print(lastDetail); }
+    int y = medBlock("ALLERGY", medField(MED_ALLERGY), location?39:31, 3);
+    y = medBlock("MEDICAL", medField(MED_CONDITION), y, location?2:3);
     // Whom to call keeps its place at the bottom, however long the rest is.
     display.drawLine(0, GLASS_H - 15, w, GLASS_H - 15, GxEPD_BLACK);
     medBlock("CALL", medField(MED_CONTACT), GLASS_H - 14, 1);
