@@ -774,6 +774,7 @@ void handleButtons() {
                 case MI_PHONE: currentState = PAGE_MENU_PHONE; phoneMenuRow = 0; phoneForgetArmed = false; break;
                 case MI_LANG:  currentState = PAGE_MENU_LANG; tempLangSelection = currentLang; break;
                 case MI_PEOPLE: currentState = PAGE_PEOPLE; break;
+                case MI_TRIP: tripOpen(); break;
                 case MI_SAFE:  currentState = PAGE_SAFETY; break;
                 case MI_MED:   currentState = PAGE_MEDICAL; break;
                 case MI_UTC:   currentState = PAGE_MENU_TIME; tempTimeSelection = timeOffset; break;
@@ -802,6 +803,7 @@ void handleButtons() {
         }
     }
     else if (currentState == PAGE_COMPASS) compassButtons(pA, pB, pC);
+    else if (currentState == PAGE_TRIP) tripButtons(pA,pB,pC);
     else if (currentState == PAGE_SAFETY) handleSafetyButtons(pA, pB, pC);
     else if (currentState == PAGE_PEOPLE) handlePeopleButtons(pA, pB, pC);
     else if (currentState == PAGE_MEDICAL) {

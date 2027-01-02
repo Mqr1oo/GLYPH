@@ -206,7 +206,7 @@ void evaluateSleep() {
         return;
     }
 
-    if (inSetupPage() || isRecording) {
+    if (inSetupPage() || isRecording || tripAlert || tripImpactPending) {
         sessionActivityTime = millis(); 
         return; 
     }

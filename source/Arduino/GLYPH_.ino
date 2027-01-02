@@ -14,6 +14,7 @@
 #include "mbedtls/base64.h"
 #include "glyph_map_core.h"
 #include "glyph_field_core.h"
+#include "glyph_trip_core.h"
 
 #include <BLEDevice.h>
 #include <BLEServer.h>
@@ -46,7 +47,7 @@
 // aplicatia compara acest numar cu cel de pe site ca sa spuna daca aparatul a
 // ramas in urma. Doua compilari diferite sub acelasi numar inseamna ca ti se
 // spune "up to date" cand nu esti. flasher/publish.py refuza sa publice asa.
-const String OS_VERSION = "02.01.27.2";
+const String OS_VERSION = "02.01.27.3";
 
 #define PIN_BAT_ADC        1   
 #define BTN_PIN            0   
@@ -170,6 +171,17 @@ volatile uint32_t envAt = 0;
 char fieldFix[52] = "";
 FieldDrain fieldDrain;
 void fieldTick();
+void tripBegin();
+void tripTick();
+void tripOpen();
+void tripButtons(bool a,bool b,bool c);
+void tripAck(uint32_t counter,bool team);
+void tripRender();
+void tripReport();
+void tripMap(double lat,double lon,double scale,double cosLat,int cx,int cy,int w,int h);
+volatile bool tripDetect=false,tripImpactPending=false;
+bool tripAlert=false;
+int tripPage=0;
 void sendField();
 bool fieldCommand(const String &cmd);
 void flipRoute();
@@ -213,8 +225,8 @@ RTC_DATA_ATTR PowerMode currentPowerMode = NORMAL_MODE;
 int mainMenuItem = 0;
 // Main menu order. Items are looked up by id, so the order can change
 // without touching the button code.
-enum MainMenuId { MI_MAP, MI_COMPASS, MI_RADIO, MI_PEOPLE, MI_SAFE, MI_MED, MI_CLOCK, MI_BOOKS, MI_TEAM, MI_POWER, MI_PHONE, MI_LANG, MI_UTC };
-const MainMenuId MAIN_MENU[] = { MI_MAP, MI_COMPASS, MI_RADIO, MI_PEOPLE, MI_SAFE, MI_MED, MI_CLOCK, MI_BOOKS, MI_TEAM, MI_POWER, MI_PHONE, MI_LANG, MI_UTC };
+enum MainMenuId { MI_MAP, MI_COMPASS, MI_TRIP, MI_RADIO, MI_PEOPLE, MI_SAFE, MI_MED, MI_CLOCK, MI_BOOKS, MI_TEAM, MI_POWER, MI_PHONE, MI_LANG, MI_UTC };
+const MainMenuId MAIN_MENU[] = { MI_MAP, MI_COMPASS, MI_TRIP, MI_RADIO, MI_PEOPLE, MI_SAFE, MI_MED, MI_CLOCK, MI_BOOKS, MI_TEAM, MI_POWER, MI_PHONE, MI_LANG, MI_UTC };
 const int MAIN_MENU_COUNT = sizeof(MAIN_MENU) / sizeof(MAIN_MENU[0]); 
 int menuSelection = 0; 
 int tempLangSelection = 0; 
@@ -570,6 +582,7 @@ void setup() {
     }
 
     prefs.begin("glyph_os", false); 
+    tripBegin();
     autoReserve = prefs.getBool("reserve",false);
     climateLog = prefs.getBool("climate",false);
     showLastFix = prefs.getBool("lastFix",false);
@@ -870,6 +883,7 @@ void loop() {
         sampleBattery();
         checkBatteryCutoff();
         fieldTick();
+        tripTick();
 
         static unsigned long lastSosDraw = 0;
         if (sosArmed() && !sosActive() && millis() - lastSosDraw > 15000UL) {

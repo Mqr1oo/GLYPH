@@ -1,5 +1,11 @@
 # What's new in GLYPH
 
+## Firmware 02.01.27.3 and Android 1.3.2 update
+
+- Field menu with offline departure checks, a manual team test, ACK position, return warning, local fall prompt and three waypoint slots.
+- One recipient picker and quick drafts. Files split into Tracks, Maps, SD card and Books. Settings split into Device, Safety and App.
+- Dashboard delivered over the air. Android and Watch base APKs unchanged.
+
 ## Firmware 02.01.27.2 and Royal Blue for Android 1.3.2
 
 - Standalone SD vector map and offline GeoJSON converter, last fix marker and KML return on e-paper.

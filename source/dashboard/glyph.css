@@ -1249,3 +1249,38 @@ header{background:var(--bg);border-bottom-color:var(--line-soft)}
 #return-panel button{color:#d5e5ff}
 #return-panel span{color:#aecaff}
 #base-panel .link-btn,.info-dot{color:#a7c3ff}
+
+/* Keep the recipient visible while leaving space for the conversation. */
+#recipient{display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:calc(100% - 96px);min-width:0;margin-right:auto;background:none;border:0;text-align:left;padding:4px 0;color:var(--ink);font:650 21px/1.2 var(--sans)}
+#recipient small{color:var(--ink-2);font:500 12px/1.6 var(--sans)}
+#recipient span,#recipient small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tab-comms .comms-top{gap:7px;border-bottom:1px solid var(--line);padding-block:6px}
+#tab-comms .input-box{min-width:0}
+#open-quick{flex:none;width:44px;height:44px;border-radius:50%;background:var(--surface);color:var(--accent);font:400 27px/1 var(--sans);border:1px solid var(--line)}
+#open-quick:disabled{opacity:.35}
+#quick-sheet .quick-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 0 10px}
+#quick-sheet .chip{margin:0;min-height:48px;white-space:normal;padding:8px;border-radius:14px}
+#destinations>button:not(.link-btn){padding:12px 16px;text-align:left;font-size:16px;border:1px solid transparent;border-radius:15px;margin-inline:0;color:var(--ink)}
+#destinations>button.active{background:#203d8c;border-color:#587cf8}
+#destinations small{font-size:13px;font-weight:450;color:#c5d2ed}
+#destinations #mesh-line{margin:8px 0 0;justify-content:space-between}
+#destinations #mesh-peers{width:auto;margin:0;padding:10px;border-radius:12px}
+body:has(#tab-comms.active) #sec-badge{display:none}
+#chat-box:not(.all-direct) .msg.tx[data-target]:not([data-target=""]) .msg-username{display:none}
+#recipient span:after{content:'';display:inline-block;width:7px;height:7px;border:solid var(--accent);border-width:0 2px 2px 0;transform:translateY(-5px) rotate(45deg);margin-left:11px}
+#mesh-line #mesh-peers{white-space:nowrap}
+.library{display:flex;flex:none;gap:4px;border-bottom:1px solid var(--line)}
+.library button{flex:1;background:none;color:var(--ink-2);border:none;min-height:45px;padding:0 2px;font:550 14px var(--sans);border-bottom:3px solid transparent}
+.library button.active{border-color:#6386ff;color:var(--ink)}
+#saved-maps:not(.hidden)+#maps-empty{display:none}
+#tab-control .foldable .group-head .settings-row{min-width:0;flex:1;letter-spacing:normal}
+#tab-control .settings-row:after{content:'›';font-size:22px}
+#tab-control .settings-row[aria-expanded=true]:after{transform:rotate(90deg)}
+#tab-control .folded .info-dot{display:none}
+#tab-control.searching .folded .info-dot{display:inline-flex}
+#tab-control:not(.searching):has(#settings-seg [data-area=field].active):not(:has(:is(#card-field,#card-trip,#card-medical):not(.hidden)))::after{content:'Connect GLYPH to see safety tools';color:var(--ink-2);padding:18px 4px}
+#trip-summary{padding:4px 15px}
+#trip-summary>div{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:41px;font-size:14px}
+#trip-summary>div+div{border-top:1px solid var(--line)}
+#trip-summary span{color:var(--ink-2);text-align:right}
+#trip-summary strong{display:block;color:#ffbf69;padding:10px 0}

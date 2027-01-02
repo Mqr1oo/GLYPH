@@ -7,10 +7,10 @@
     "app_sha256  checked by the device before it switches to a downloaded image",
     "built       publication date, YYYY-MM-DD"
   ],
-  "version": "02.01.27.2",
+  "version": "02.01.27.3",
   "size": 4194304,
-  "app_size": 1790912,
-  "app_sha256": "3fd07f4263c524217f32752c1e8e761d7f63b28f6b1e7fb751ce3ad7e8b1f6ed",
+  "app_size": 1805584,
+  "app_sha256": "27ed533e2ef7c3cb0f5fd26f4b35f7760462d481cc248b0985b0ba8a7a93fcb7",
   "built": "2027-01-02",
-  "notes": "Offline map.glc on microSD, KML return, optional Eco reserve, last GPS at low battery and climate log. See Settings > Field tools."
+  "notes": "Field menu: SD check, radio test, optional ACK pin and fall prompt, return margin and three saved waypoints."
 }

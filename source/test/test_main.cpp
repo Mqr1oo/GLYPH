@@ -11,6 +11,7 @@
 typedef uint32_t TickType_t;      // FreeRTOS, pentru glyph_config.h
 #include "../Arduino/glyph_config.h"
 #include "../Arduino/glyph_field_core.h"
+#include "../Arduino/glyph_trip_core.h"
 
 #include <cassert>
 #include <iostream>
@@ -805,6 +806,34 @@ static void testFieldTools() {
     CHECK(b.minutes<0, "no estimate across deep sleep");
 }
 
+static void testTrips() {
+    GROUP("Trip checks");
+    int n = tripLight(2027,3,20,12,0,0,0);
+    CHECK(n>350 && n<380,"equinox daylight");
+    CHECK(tripLight(2027,3,20,0,0,0,0)==-1,"night");
+    CHECK(tripLight(2027,2,29,12,0,45,25)==-2,"invalid date");
+    CHECK(tripLight(2028,2,29,12,0,45,25)>0,"leap year");
+    CHECK(tripLight(2027,6,21,12,0,80,0)==-2,"midnight sun");
+    CHECK(tripLight(2027,3,20,23,0,-10,-170)>0,"across UTC date boundary");
+    CHECK(tripTurn(60,30,-1) && !tripTurn(61,30,-1),"turn threshold");
+    CHECK(!tripTurn(-2,50,-1) && tripTurn(-2,50,60),"unknown sun and reserve");
+    TripImpact d;
+    auto run=[&](uint32_t t, float shock, bool move, bool enabled,int gap){
+        d=TripImpact{};
+        d.sample(t,0,0,shock,enabled);
+        int alerts=0;
+        for(int i=1;i<=200;i++)
+            alerts+=d.sample(t+100*i+gap,move && i%2?4:0,0,9.81f,enabled);
+        return alerts;
+    };
+    CHECK(run(1000,20,false,true,0)==1,"one prompt after impact and quiet");
+    CHECK(run(1000,20,true,true,0)==0,"activity cancels");
+    CHECK(run(1000,10,false,true,0)==0,"quiet alone");
+    CHECK(run(1000,20,false,false,0)==0,"opt out");
+    CHECK(run(1000,20,false,true,900)==0,"missing samples");
+    CHECK(run(0xfffffe00u,20,false,true,0)==1,"millis rollover");
+}
+
 int main() {
     std::cout << "GLYPH - teste native\n";
 
@@ -819,6 +848,7 @@ int main() {
     testReplayProtection();
     testKmlParser();
     testMapCore();
+    testTrips();
     testSatReport();
     testMedical();
     testSafety();

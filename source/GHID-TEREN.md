@@ -1,8 +1,25 @@
-# GLYPH în teren · 02.01.27.2
+# GLYPH în teren · 02.01.27.3
 
 ## Instalare
 
-Instalează [GLYPH 1.3.2](https://github.com/Mqr1oo/GLYPH/releases/latest) și pornește aplicația cu internet. După descărcarea actualizării, redeschide-o. Verifică versiunea 02.01.27.2 înainte să instalezi firmware-ul prin USB. Dacă apare vechiul ecran de activare, poți folosi direct [instalatorul USB](https://mqr1oo.github.io/GLYPH_/flasher/) de pe calculator.
+Instalează [GLYPH 1.3.2](https://github.com/Mqr1oo/GLYPH/releases/latest) și pornește aplicația cu internet. După descărcarea actualizării, redeschide-o. Verifică versiunea 02.01.27.3 înainte să instalezi firmware-ul prin USB. Dacă apare vechiul ecran de activare, poți folosi direct [instalatorul USB](https://mqr1oo.github.io/GLYPH_/flasher/) de pe calculator.
+
+## Teren pe e-paper
+
+Deschide **Teren / Field**. C trece la pagina următoare, A revine în meniu, B execută acțiunea afișată. Verifică rezultatele și în Settings → Safety, când telefonul este conectat.
+
+1. **Check** verifică automat la intrare bateria, poziția GPS, starea radioului și prezența accelerometrului. Pe microSD scrie un octet într-un fișier temporar, îl citește și șterge fișierul. B repetă. „Not tested” nu confirmă funcționarea cardului.
+2. **Team test** trimite la B un mesaj RADIO TEST echipei GLYPH, fără coordonate atașate. Așteaptă o confirmare radio. Dacă nu primești una în 60 de secunde, verifică celălalt nod și configurația. Fără SOS de probă.
+3. **Radio pin** se activează cu B. Memorează în RAM locul tău la o confirmare de echipă sau directă, când poziția GPS e validă. Un ACK nou fără GPS înlătură marcajul anterior. Se pierde și după 24 h, la repornire sau dezactivare. ACK nu garantează semnal în prezent.
+4. **Fall check** se activează cu B. O accelerație măsurată de minimum 18 m/s² urmată de circa 15 secunde de nemișcare poate afișa „Are you OK?”. B închide întrebarea. Funcția experimentală urmărește aparatul cât e treaz. Poate rata o cădere sau reacționa la un rucsac scăpat. Nu trimite automat SOS. Temporizatorul de siguranță funcționează separat.
+5. **Return** pornește odată cu înregistrarea A+B. Avertizează o dată când timpul până la apus sau până la rezerva de 20% scade sub timpul de la plecare plus 30 de minute, ori când bateria e deja la rezervă. B confirmă avertizarea. Folosește timpul și poziția GPS, cu orizont plat. Fără date, estimarea respectivă lipsește. Panta, vremea, relieful și ocolirile pot cere întoarcerea mai devreme.
+6. **Car, Shelter, Exit** salvează la B câte un reper pe aparat. Pe un reper salvat, apasă B de două ori pentru ștergere. Poți vedea coordonatele, direcția față de nordul geografic, distanța în linie dreaptă și marcajul pe hartă când intră în cadru. Reperele rămân vizibile pe dispozitiv după repornire.
+
+## Aplicație
+
+În Messages, apasă titlul pentru a alege destinatarul. One person deschide contactele private. My team folosește echipa GLYPH. Meshtastic group folosește canalul comun. Public e deschis. Butonul + introduce un răspuns în ciornă. Verifică destinatarul și apasă săgeata pentru a trimite.
+
+În Files găsești separat Tracks și Maps pe telefon, SD card pe aparat și Books pentru transfer. În Settings, Device include firmware-ul, Safety include fișa medicală și instrumentele de teren, iar App include notificările și diagnosticarea în Advanced. Căutarea verifică toate categoriile disponibile.
 
 ## Înainte de plecare
 
@@ -22,13 +39,13 @@ Deschide BUSOLA din meniul principal. A revine la meniu. Nordul este sus pe cadr
 
 ## Date de la sateliți, fără internet
 
-În Home, apasă cadranul pentru direcția de deplasare și precizie. Altitudinea apare cu poziție 3D și firmware 02.01.27.2. PDOP descrie geometria sateliților folosiți. Un număr mai mic este mai favorabil. Estimarea până la apus folosește poziția și ceasul telefonului, după [metoda NOAA](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF). Relieful poate scurta lumina disponibilă.
+În Home, apasă cadranul pentru direcția de deplasare și precizie. Altitudinea apare cu poziție 3D și firmware 02.01.27.3. PDOP descrie geometria sateliților folosiți. Un număr mai mic este mai favorabil. Estimarea până la apus folosește poziția și ceasul telefonului, după [metoda NOAA](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF). Relieful poate scurta lumina disponibilă.
 
 Receptorul [SAM-M8Q](https://www.u-blox.com/en/product/sam-m8q-module) primește date GNSS. GLYPH transmite mesajele prin LoRa terestru. Nu există un serviciu de SOS prin satelit în această versiune.
 
 ## Meshtastic
 
-Ambele dispozitive au nevoie de setări radio compatibile, inclusiv regiunea și LongFast. În Messages → Private selectează ID-ul !xxxxxxxx confirmat cu persoana respectivă. Dacă lipsește cheia, cere NodeInfo și retrimite după primire. „Sent on air” confirmă emisia locală. Cere un răspuns pentru confirmarea primirii. Istoricul rămâne pe telefon. Codul QR al unui grup conține cheia comună. Arată-l doar membrilor grupului.
+Ambele dispozitive au nevoie de setări radio compatibile, inclusiv regiunea și LongFast. În Messages apasă titlul, alege One person și selectează ID-ul !xxxxxxxx confirmat cu persoana respectivă. Dacă lipsește cheia, cere NodeInfo și retrimite după primire. „Sent on air” confirmă emisia locală. Cere un răspuns pentru confirmarea primirii. Istoricul rămâne pe telefon. Codul QR al unui grup conține cheia comună. Arată-l doar membrilor grupului.
 
 ## Urgență
 
@@ -38,7 +55,7 @@ Ambele dispozitive au nevoie de setări radio compatibile, inclusiv regiunea și
 
 Codul QR din SOS arată ultima poziție primită și ora UTC. Verifică vechimea citirii. QR-ul nu transmite nimic la distanță. Fișa medicală de pe e-ink poate fi citită de oricine găsește aparatul.
 
-În Group poți importa un link cu mai multe canale și alege unul. Verifică numele și numărul. În Private verifică ID-ul împreună cu destinatarul. „Sent on air” înseamnă emisie locală, „relayed” retransmisie, iar „radio ACK” confirmare de la un nod. Niciuna nu dovedește citirea mesajului.
+În Meshtastic group poți importa un link cu mai multe canale și alege unul. Verifică numele și numărul. În Private verifică ID-ul împreună cu destinatarul. „Sent on air” înseamnă emisie locală, „relayed” retransmisie, iar „radio ACK” confirmare de la un nod. Niciuna nu dovedește citirea mesajului.
 
 ## Harta pe aparat, fără telefon
 
@@ -48,7 +65,7 @@ Fără hartă pregătită rămân grila, GPS-ul și urmele înregistrate. Ține 
 
 ## Funcții și idei, fără cumpărături
 
-Opțiunile 2, 3 și 8 se activează separat în Settings → Field tools. Implicit sunt oprite.
+Opțiunile 2, 3 și 8 se activează separat în Settings → Safety → Field tools. Implicit sunt oprite.
 
 1. **Întoarcere pe urme** — pe hartă apasă C, alege KML cu B, apoi C și [ RETURN ] cu B. [ FORWARD ] restabilește sensul. În aplicație folosește Files → Tracks → Backtrack. Verifică întreruperile GPS. Traseul inversat nu calculează ocoliri.
 2. **Rezervă de baterie** — Normal trece în Eco după un minut la cel mult 20%, fără încărcare sau SOS. Revino manual în Normal. Estimarea până la 20% se vede la baterie și pe Clock după minimum 30 de minute și 4 puncte procentuale consumate în același mod.
@@ -67,11 +84,3 @@ Pentru un acumulator de 3.400 mAh, la 100 mA medie ar fi teoretic 34 h până la
 2. Folosește harta, înregistrarea și radioul ca într-o ieșire obișnuită. La 20% notează timpul trecut. Evită descărcarea completă pentru acest test.
 3. Salvează climate.csv din Files → SD card. Compară coloanele Battery_pct, Mode, V și C. Exclude perioadele cu Charging activ. Dacă jurnalul are pauze, folosește orele notate pentru durata totală.
 4. Repetă separat în Eco cu aceeași utilizare. Păstrează marjă pentru frig, transmisii și uzura celulei.
-
-## Idei noi de testat, încă neimplementate
-
-- **Întoarcere la timp** — compară ritmul pe drumul dus cu lumina rămasă și rezerva estimată. Cere confirmare locală când marja devine mică.
-- **Ultimul contact radio** — salvează opțional unde și când un coechipier a răspuns. Un răspuns vechi nu garantează semnal în prezent.
-- **Probă înainte de plecare** — verifică scrierea pe card, vârsta poziției, starea bateriei și răspunsul unui coleg la un mesaj de test fără SOS.
-- **Puncte de retragere** — marcaje manuale pe e-paper pentru adăpost, intersecție sau mașină, cu distanță în linie dreaptă și oră.
-- **Confirmare după cădere** — folosește accelerometrul pentru o întrebare locală după impact și imobilitate. Testează alarmele false fără a transmite automat.

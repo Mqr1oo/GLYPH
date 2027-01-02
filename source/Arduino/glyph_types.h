@@ -32,7 +32,8 @@ enum SystemState {
     PAGE_MEDICAL = STANDBY_MODE + 2,        // the medical card (glyph_medical.ino)
     PAGE_SAFETY,         // the safety timer (glyph_safety.ino)
     PAGE_PEOPLE,         // people on Meshtastic (glyph_people.ino)
-    PAGE_COMPASS
+    PAGE_COMPASS,
+    PAGE_TRIP
 };
 
 // Every mode but STEALTH relays every mesh packet it hears (glyph_mesh.ino):

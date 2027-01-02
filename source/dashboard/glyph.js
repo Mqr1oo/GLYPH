@@ -462,6 +462,7 @@ function handleIncomingData(event) {
         return;
     }
     if (val.startsWith("SYS_SATS:")) { document.getElementById('val-sats').innerText = val.split(":")[1]; return; }
+    if (val.startsWith("SYS_GUARD:")) { receiveTrip(val.slice(10)); return; }
     if (val.startsWith("SYS_FIELD:")) { receiveField(val.slice(10)); return; }
     if (val === 'SYS_ENV_NONE') { clearClimate(); return; }
     if (val.startsWith("SYS_ENV:")) {
@@ -489,7 +490,7 @@ function handleIncomingData(event) {
         el.innerText = ok ? 'All OK' : ('NO ' + state);
         el.className = 'row-value ' + (ok ? 'good' : 'bad');
         if (state !== 'OK' && state !== lastHealthState) {
-            appendMsg('[SYS] Device reports: NO ' + state, 'rx');
+            showToast('Device reports: NO ' + state, 'warning');
         }
         lastHealthState = state;
         return;
@@ -708,6 +709,7 @@ function notifyIncoming(val) {
 function appendMsg(text, type, opts) {
     opts = opts || {};
     const box = document.getElementById('chat-box');
+    if (type==='rx' && opts.restored && /^\[SYS\] (?:Device reports: NO GPS|Shutting down\.\.\.)$/i.test(text)) return;
     const empty = document.getElementById('chat-empty');
     if (empty) empty.remove();
     const div = document.createElement('div');
@@ -1188,6 +1190,9 @@ function showToast(message, type) {
     const el = document.createElement('div');
     el.className = 'toast' + (type ? ' ' + type : '');
     el.innerText = message;
+    for (const old of wrap.querySelectorAll('.toast')) {
+        if (old.innerText===message || (!old.matches('.warning,.error') && !['warning','error'].includes(type))) old.remove();
+    }
     wrap.appendChild(el);
     setTimeout(() => el.remove(), Math.max(2600, String(message).length * 60));
 }
@@ -3457,12 +3462,12 @@ document.getElementById('sd-chips').addEventListener('click', (e) => {
 // chosen comes back.
 const FILES_VIEW_KEY = 'glyph_files_view';
 function setFilesView(v) {
-    if (!['card', 'books', 'phone'].includes(v)) v = 'card';
-    document.querySelectorAll('#files-seg button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+    if (!['card', 'books', 'phone','maps'].includes(v)) v = 'phone';
+    document.querySelectorAll('#files-seg button').forEach(b => { b.classList.toggle('active', b.dataset.view === v); b.setAttribute('aria-pressed',String(b.dataset.view===v)); });
     document.querySelectorAll('.files-view').forEach(s => s.classList.toggle('hidden', s.dataset.view !== v));
     try { localStorage.setItem(FILES_VIEW_KEY, v); } catch (e) {}
 }
-try { setFilesView(localStorage.getItem(FILES_VIEW_KEY) || 'card'); } catch (e) { setFilesView('card'); }
+try { setFilesView(localStorage.getItem(FILES_VIEW_KEY) || 'phone'); } catch (e) { setFilesView('card'); }
 
 // Numele scrise de aparat: route_DD-MM-YYYY_HH-MM.kml, sys_DD_MM_YYYY.csv,
 // pub_DDMMYYYY.txt. Intoarcem un numar care creste cu timpul, sau 0.
@@ -3654,7 +3659,7 @@ function renderQuickBar() {
     const bar = document.getElementById('quick-bar');
     if (!bar) return;
     bar.innerHTML = QUICK_MESSAGES.map(m =>
-        '<button class="chip" onclick="sendQuick(' + JSON.stringify(m).replace(/"/g, '&quot;') + ')">'
+        '<button class="chip" onclick="draftQuick(' + JSON.stringify(m).replace(/"/g, '&quot;') + ')">'
         + escapeHtml(m) + '</button>').join('');
 }
 
@@ -3668,6 +3673,7 @@ async function sendQuick(text) {
 
 /* ---------- cautare in conversatie ---------- */
 function filterChat() {
+    document.getElementById('chat-box').classList.toggle('all-direct',directId==='inbox');
     const q = (document.getElementById('chat-search').value || '').trim().toLowerCase();
     let shown = 0;
     const peer = people.get(directId);
@@ -3806,9 +3812,8 @@ const GUIDE = [
       b: 'Use Private for one node, Team for GLYPH, or Public for the mesh. A sent message says <b>sent on air</b> only once the '
        + 'device confirms the radio transmission — not merely that your phone '
        + 'handed it over.' },
-    { sel: '.quick-bar', tab: 'tab-comms', t: 'One-tap messages',
-      b: 'For when typing is not an option. <b>Send position</b> broadcasts the '
-       + 'coordinates GLYPH is reporting right now.' },
+    { sel: '#open-quick', tab: 'tab-comms', t: 'Quick messages',
+      b: 'Choose a draft, check the recipient and tap send.' },
     { sel: '.nav-btn:nth-child(3)', t: 'Map', tab: 'tab-map',
       b: 'The map. The green dot is <b>GLYPH</b>, never your phone — the phone can be '
        + 'forty kilometres away in a car.' },
@@ -3827,13 +3832,13 @@ const GUIDE = [
     { sel: '.nav-btn:nth-child(4)', t: 'Files', tab: 'tab-files',
       b: 'The memory card inside GLYPH, newest first, with tracks, routes, books and logs '
        + 'apart. Every track this phone recorded is kept too, even after closing the app.' },
-    { sel: '#files-seg', tab: 'tab-files', t: 'Card, books, phone',
-      b: '<b>Card</b> is what GLYPH keeps. <b>Books</b>: send one of the classics, or any EPUB '
+    { sel: '#files-seg', tab: 'tab-files', t: 'Tracks, Maps, SD card and Books',
+      b: '<b>SD card</b> is what GLYPH keeps. <b>Books</b>: send one of the classics, or any EPUB '
        + 'or TXT from your phone; on GLYPH, menu → Books, <b>C</b> turns the page. '
-       + '<b>Phone</b>: the tracks recorded here.' },
+       + '<b>Tracks</b> shows phone recordings. <b>Maps</b> lists saved areas.' },
     { sel: '.nav-btn:nth-child(5)', t: 'Settings', tab: 'tab-control',
       b: 'Team channel, power mode and firmware updates. Notifications and the range '
-       + 'check are under <b>Advanced</b>, at the end.' },
+       + 'check are under <b>App → Advanced</b>.' },
     { sel: '#card-shortcuts', tab: 'tab-control', t: 'The combinations', img: BUTTONS_IMG,
       b: '<b>A + B</b> starts and stops recording.<br>'
        + '<b>B + C</b> broadcasts SOS.<br>'

@@ -96,16 +96,30 @@ function clearBase() {
     },'Clear');
 }
 function showMedical() {
-    switchTab('tab-control'); fieldEl('settings-search').value = ''; findSettings();
+    switchTab('tab-control'); settingsArea('field');
     fieldEl('card-medical').classList.remove('folded');
+    fieldEl('card-medical').querySelector('.settings-row').setAttribute('aria-expanded','true');
     openMedical(true); fieldEl('card-medical').scrollIntoView();
+}
+let settingsChoice='device';
+function settingsArea(area) {
+    settingsChoice=area;
+    fieldEl('settings-search').value='';
+    findSettings();
 }
 function findSettings() {
     const q = fieldEl('settings-search').value.trim().toLowerCase();
     fieldEl('tab-control').classList.toggle('searching', !!q);
+    for (const button of fieldEl('settings-seg').children) {
+        const active=!q && button.dataset.area===settingsChoice;
+        button.classList.toggle('active',active);
+        button.setAttribute('aria-pressed',String(active));
+    }
     let matches = 0;
     for (const section of document.querySelectorAll('#tab-control section.group')) {
-        const hit = !q || (section.id !== 'card-more' && section.textContent.toLowerCase().includes(q));
+        const area = ['card-medical','card-field','card-trip'].includes(section.id) ? 'field' :
+            section.closest('#advanced-body') || ['card-app','card-more'].includes(section.id) ? 'app' : 'device';
+        const hit = q ? section.id !== 'card-more' && section.textContent.toLowerCase().includes(q) : area===settingsChoice;
         section.classList.toggle('filtered', !hit);
         if (hit && !section.classList.contains('hidden')) matches++;
     }
@@ -162,7 +176,7 @@ function syncComposer() {
         draftKey = next;
     }
     const p = people.get(directId);
-    fieldEl('dm-bar').classList.toggle('hidden',!directId);
+    fieldEl('person-hint').textContent=directId && directId!=='inbox' ? (p?.name||directId)+' · '+(p?.key?'Key received':'Waiting for key') : 'Private · choose a node';
     fieldEl('group-bar').classList.toggle('hidden',!!directId || chatMode !== 2);
     for (const [id,active] of Object.entries({dm:!!directId,pub:next==='public',sec:next==='team',grp:next==='group'})) {
         const btn = fieldEl('sec-'+id);
@@ -174,12 +188,13 @@ function syncComposer() {
     const inbox = directId === 'inbox';
     input.disabled = inbox;
     fieldEl('btn-send-msg').disabled = inbox;
-    fieldEl('quick-bar').classList.toggle('hidden',inbox);
+    fieldEl('open-quick').disabled=inbox;
+    fieldEl('recipient-title').textContent=inbox?'Private inbox':directId?(p?.name||directId):next==='team'?'My team':next==='group'?(group?.name||'Group'):'Public';
+    fieldEl('recipient-detail').textContent=inbox?'Choose a person':directId?'Private · '+directId+(p?.key?'':' · No key'):next==='team'?('GLYPH · '+currentTeam):next==='group'?'Meshtastic group':'Open channel';
+    if (fieldEl('quick-sheet').open && fieldEl('quick-sheet').dataset.to!==next) fieldEl('quick-sheet').close();
     if (inbox) {
-        fieldEl('dm-bar').textContent='Private history · Choose a node ›';
         input.placeholder='Select a node to reply';
     } else if (directId) {
-        fieldEl('dm-bar').textContent = (p ? p.name+' · ' : '')+directId+' · '+(p?.key?'Key received':'Waiting for key')+' ›';
         input.placeholder = 'Private message…';
     } else input.placeholder = next==='team' ? 'Message to your GLYPH team…' : next==='group' ? 'Message to '+(group?.name || 'group')+'…' : 'Public on Meshtastic…';
     renderSecureBadge();
@@ -221,6 +236,10 @@ function resetField() {
     fieldPending = null;
     climateSamples.length = 0;
     fieldEl('card-field').classList.add('hidden');
+    fieldEl('card-trip').classList.add('hidden');
+    fieldEl('trip-summary').replaceChildren();
+    delete fieldEl('trip-summary').dataset.alert;
+    closePicker(); fieldEl('quick-sheet').close();
     clearClimate();
     updateReturnButtons();
     lastDeviceFix = null; pendingNav = null;
@@ -300,7 +319,7 @@ function setupFieldMap() {
 
 // Short settings index. Search opens matching sections without losing their previous state.
 for (const section of document.querySelectorAll('#tab-control > section.group')) {
-    if (['card-more','card-medical','card-mtpos','card-field'].includes(section.id)) continue;
+    if (['card-more','card-trip'].includes(section.id)) continue;
     const head = section.querySelector('.group-head');
     if (!head || head.querySelector('button')) continue;
     const btn = document.createElement('button');
@@ -317,8 +336,15 @@ for (const section of document.querySelectorAll('#tab-control > section.group'))
     btn.setAttribute('aria-expanded','false');
     btn.onclick = () => {
         if (fieldEl('settings-search').value) {
-            fieldEl('settings-search').value=''; findSettings(); section.classList.remove('folded');
+            settingsArea(['card-medical','card-field'].includes(section.id)?'field':section.id==='card-app'?'app':'device');
+            section.classList.remove('folded');
         } else section.classList.toggle('folded');
+        if(!section.classList.contains('folded')) {
+            for(const other of document.querySelectorAll('#tab-control .foldable')) if(other!==section) {
+                other.classList.add('folded');
+                other.querySelector('.settings-row').setAttribute('aria-expanded','false');
+            }
+        }
         btn.setAttribute('aria-expanded',String(!section.classList.contains('folded')));
     };
 }
@@ -376,7 +402,7 @@ function openInbox() {
 function batteryDetails() {
     const pct = lastBatteryPct === null ? 'Connect GLYPH' : lastBatteryPct+'%'+(isCharging?' · charging':'');
     const state = fieldState;
-    const lines = state ? [state.volts.toFixed(2)+' V · '+(['Normal','Eco','Stealth'][state.mode] || 'Unknown'),reserveNote(), 'Auto Eco '+(state.reserve?'on':'off')+' · Settings → Field tools'] : [];
+    const lines = state ? [state.volts.toFixed(2)+' V · '+(['Normal','Eco','Stealth'][state.mode] || 'Unknown'),reserveNote(), 'Auto Eco '+(state.reserve?'on':'off')+' · Settings → Safety → Field tools'] : [];
     lines.push('Voltage estimate. Load and temperature affect readings. Time to 20% needs at least 30 min and a 4-point drop in one mode. Charging resets it. Eco slows GPS while keeping LoRa available.');
     explain('Battery · '+pct,lines.join('\n\n'));
 }
@@ -503,7 +529,7 @@ function climateDetail() {
     const margins = climateSamples.filter(s=>s.at>Date.now()-3600000).map(s=>s.gap);
     return 'Air '+p.t.toFixed(1)+'°C · dew point '+(p.t-p.gap).toFixed(1)+'°C\n'
         +'Margin '+p.gap.toFixed(1)+'°C · lowest this hour '+Math.min(...margins).toFixed(1)+'°C\n\n'
-        +'A surface at or below the dew point can collect moisture. Amber means the air is within 2°C of that point. GLYPH cannot measure surface temperature or detect water.\n\nSettings → Field tools → Climate log saves a sample every 5 minutes. Download climate.csv from Files → SD card.';
+        +'A surface at or below the dew point can collect moisture. Amber means the air is within 2°C of that point. GLYPH cannot measure surface temperature or detect water.\n\nSettings → Safety → Field tools → Climate log saves a sample every 5 minutes. Download climate.csv from Files → SD card.';
 }
 function updateReturnButtons() {
     const phone = fieldEl('active-return');
@@ -671,3 +697,58 @@ function showClimateLog(csv) {
         block.append(svg); box.append(block);
     }
 }
+
+function closePicker() { fieldEl('destinations').close(); }
+function openQuickReplies() {
+    const sheet=fieldEl('quick-sheet');
+    sheet.dataset.to=destination();
+    sheet.showModal();
+}
+function draftQuick(text) {
+    const sheet=fieldEl('quick-sheet');
+    sheet.close();
+    if (sheet.dataset.to!==destination()) return;
+    if (text==='Send position') {
+        if(!recentFix()) return showToast('No recent position from GLYPH','warning');
+        text=lastDeviceFix.lat.toFixed(5)+','+lastDeviceFix.lng.toFixed(5);
+    }
+    const input=fieldEl('msg-input');
+    const next=input.value ? input.value.trimEnd()+' '+text : text;
+    if(next.length>input.maxLength) return showToast('Draft too long','warning');
+    input.value=next;
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.focus();
+}
+function receiveTrip(raw) {
+    if(!isConnected || !/^-?\d+(\|-?\d+){11}$/.test(raw)) return;
+    const [gps,radio,sd,imu,fall,ack,age,sun,alert,test,elapsed,count]=raw.split('|').map(Number);
+    const box=fieldEl('trip-summary');
+    if(box.dataset.sample===raw && box.childElementCount) return;
+    box.dataset.sample=raw;
+    const rows=[
+        ['GPS',gps?'Recent fix':'Check fix'],
+        ['SD card',sd===1?'Read & write OK':sd<0?'Check failed':'Not tested'],
+        ['Radio',!radio?'Off':test===1?'Testing…':test===-1?'No reply':test===-2?'Queue failed':age<0?'No ACK yet':'ACK '+age+' min ago'],
+        ['Fall prompt',!imu?'No sensor':fall?'On while awake':'Off'],
+        ['Return watch',elapsed<0?'Start recording':sun===-2?'Sunset unknown':sun===-1?'After sunset':sun+' min to sunset'],
+        ['Device pins',count+' saved'+(ack?' · ACK enabled':'')]
+    ];
+    box.replaceChildren();
+    for(const [name,value] of rows){
+        const row=document.createElement('div'), label=document.createElement('span');
+        label.textContent=value;
+        row.append(name,label);box.append(row);
+    }
+    fieldEl('card-trip').classList.remove('hidden');
+    if (fieldEl('settings-search').value) findSettings();
+    if(alert===9 || alert===8) {
+        const message=alert===9?'Possible fall · Press B on GLYPH if OK':'Check return time on GLYPH';
+        if(!box.dataset.alert || Number(box.dataset.alert)!==alert) showToast(message,'warning');
+        const banner=document.createElement('strong'); banner.textContent=message;box.prepend(banner);
+    }
+    box.dataset.alert=String(alert);
+}
+addInfo(fieldEl('card-trip').querySelector('.group-head'),'Field check',
+    'On GLYPH open Field / Teren to test the SD card. C moves to the next tool. B runs the selected action. Team test sends a radio message without GPS. ACK marks your spot at confirmation, not guaranteed coverage. Fall detection is experimental, only while awake, with no automatic SOS. Return estimates use time spent recording plus 30 minutes and a flat horizon. Pin distances are straight lines.');
+findSettings();
+syncComposer();

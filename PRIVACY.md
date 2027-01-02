@@ -4,6 +4,8 @@
 
 ## Field tools
 
+Car, Shelter and Exit pins remain in device storage until erased. The optional ACK position stays in RAM for up to 24 hours. Fall checks run locally. The manual team test transmits RADIO TEST without attached coordinates.
+
 The SD map converter processes files locally. GLYPH may show an old fix on the map when GPS drops. With Last GPS on e-ink enabled, coordinates and UTC may remain visible after low-battery shutdown. Anyone holding the device can read them. The optional climate.csv stores environmental and battery readings without coordinates.
 
 ## The short version

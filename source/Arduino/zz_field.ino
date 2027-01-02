@@ -6,6 +6,8 @@ void sendField() {
         batVoltage,returningRoute,routeBreaks && kmlCacheValid,fieldFix[0] != 0,
         (int)currentPowerMode);
     notifyPhone(buf);
+    delay(BLE_NOTIFY_GAP_MS);
+    tripReport();
 }
 
 bool fieldCommand(const String &cmd) {

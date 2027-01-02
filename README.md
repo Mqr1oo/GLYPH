@@ -11,7 +11,7 @@ GLYPH units talk to each other over LoRa radio, and the phone app turns yours in
 
 <p>
   <a href="https://github.com/Mqr1oo/GLYPH/releases/latest"><img src="https://img.shields.io/github/v/release/Mqr1oo/GLYPH?sort=semver&style=for-the-badge&label=App&color=0A84FF" alt="Latest release"/></a>
-  <img src="https://img.shields.io/badge/Firmware-02.01.27.2-30D158?style=for-the-badge" alt="Firmware 02.01.27.2"/>
+  <img src="https://img.shields.io/badge/Firmware-02.01.27.3-30D158?style=for-the-badge" alt="Firmware 02.01.27.3"/>
   <img src="https://img.shields.io/badge/Android-7%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android"/>
   <img src="https://img.shields.io/badge/ESP32--S3-LoRa_SX1262-E7352C?style=for-the-badge&logo=espressif&logoColor=white" alt="ESP32-S3 with LoRa"/>
   <img src="https://img.shields.io/badge/Assembly-No_soldering-FF9F0A?style=for-the-badge" alt="No soldering"/>
@@ -29,7 +29,7 @@ GLYPH units talk to each other over LoRa radio, and the phone app turns yours in
 </div>
 
 **Meshtastic** | [Current firmware](https://mqr1oo.github.io/GLYPH_/flasher/) and [compatibility guide](source/README.md#meshtastic-compatibility).
-Use Android 1.3.2. Open it online once and relaunch after the update downloads. Confirm firmware **02.01.27.2** before installing via USB. No activation is needed on the current version.
+Use Android 1.3.2. Open it online once and relaunch after the update downloads. Confirm firmware **02.01.27.3** before installing via USB. No activation is needed on the current version.
 
 ---
 
@@ -112,7 +112,7 @@ Screenshots use simulated readings. [Offline grid](docs/images/app/map.png) · [
 |---|---|
 | 🗺️ **Map** | A **detailed dark map of the whole world**: streets, hiking trails, forest tracks, peaks with their height, rivers and huts. Plan routes on foot, by bike or by car (they avoid ferries and stay on land), or draw your own. Send a route to GLYPH's **internal memory** with one tap, or to its memory card. |
 | 📦 **Offline maps** | **Save area** keeps what you see on screen for use with no signal. **Save for this route** keeps a 2 km band along your route. Without signal you still get a world map with towns, forests and borders. |
-| 💬 **Messages** | Public, Team, Group and Private. Select a Meshtastic node by ID and track each radio response. |
+| 💬 **Messages** | Tap the conversation title to choose a person, your GLYPH team, a Meshtastic group or the public channel. The + button inserts a draft. |
 | 📊 **Home** | Position, course, altitude, satellite count, estimated sunset, weather sensors and safety timer. |
 | 📁 **Files** | Tracks recorded by the phone and the device, KML import and export, and **books** you can send to GLYPH to read on the e-ink screen. |
 | ⚙️ **Settings** | Name, language (11), radio band and time zone, encrypted pairing, team channel, power mode, alerts, range check, diagnostics and firmware updates. |
@@ -206,7 +206,11 @@ tuned for Bambu Lab printers with an AMS. Pick 868 MHz in Europe and 915 MHz in 
 
 ---
 
-## Royal Blue · Offline field tools
+## Field tools · 02.01.27.3
+
+Open Field on GLYPH for the pre-trip check, team test, local fall prompt, ACK pin, return margin and saved waypoints. [Device settings](docs/images/app/device.png) · [Recipient menu](docs/images/app/picker.png)
+
+### Offline field tools
 
 [Prepare an e-paper map](https://mqr1oo.github.io/GLYPH_/flasher/map.html) · [Field guide in Romanian](source/GHID-TEREN.md) · [Backtrack preview](docs/images/app/return.png) · [Climate preview](docs/images/app/climate.png)
 

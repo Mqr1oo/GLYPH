@@ -189,29 +189,16 @@
   <!-- ---------------- MESAJE ---------------- -->
   <div id="tab-comms" class="tab-pane flush">
     <div class="comms-top">
-      <h1 class="page-title">Messages</h1>
+      <button id="recipient" aria-haspopup="dialog" onclick="fieldEl('destinations').showModal()">
+        <span id="recipient-title">Public</span>
+        <small id="recipient-detail">Open channel</small>
+      </button>
       <button class="icon-btn round" onclick="toggleSearch()" aria-label="Search messages">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
           <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
         </svg>
       </button>
     </div>
-    <div class="comms-mode">
-      <div class="seg">
-        <button class="active" id="sec-pub" onclick="setSecureMode('OFF')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-          Public</button>
-        <button id="sec-sec" onclick="setSecureMode('ON')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-          Team</button>
-        <button id="sec-grp" class="hidden" onclick="pickGroup()"><span id="sec-grp-name">Group</span></button>
-        <button id="sec-dm" onclick="openPeople()">Private</button>
-      </div>
-    </div>
-
-    <div id="mesh-line"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8 7a7 7 0 0 0 0 10m8-10a7 7 0 0 1 0 10M5 4a11 11 0 0 0 0 16M19 4a11 11 0 0 1 0 16"/></svg><span id="mesh-band">Meshtastic</span><button onclick="openPeople()" id="mesh-peers">People</button></div>
-    <button class="route-label hidden" id="group-bar" onclick="openGroup()">Group · Show QR or manage</button>
-    <button class="route-label hidden" id="dm-bar" onclick="openPeople()"></button>
     <button class="route-label hidden" id="incoming-dm" onclick="openInbox()">New private message</button>
     <div class="search-wrap" id="search-wrap">
       <input type="search" id="chat-search" class="input-box" placeholder="Search"
@@ -228,10 +215,8 @@
       <div class="chat-empty hidden" id="chat-nohit">Nothing matches that.</div>
     </div>
 
-    <!-- Pe frig, cu manusi, tastatura telefonului nu e o optiune. -->
-    <div class="quick-bar" id="quick-bar"></div>
-
     <div class="input-row">
+      <button id="open-quick" aria-label="Quick messages" aria-haspopup="dialog" onclick="openQuickReplies()">+</button>
       <input type="text" id="msg-input" class="input-box" maxlength="180" placeholder="Message to everyone on Meshtastic&hellip;">
       <button class="btn-send" id="btn-send-msg" onclick="sendTextInput()" aria-label="Send">
         <svg viewBox="0 0 24 24"><path d="M12 4l7 7-1.4 1.4-4.6-4.6V20h-2V7.8l-4.6 4.6L5 11z"/></svg>
@@ -425,21 +410,23 @@
       <h1>Files</h1>
     </div>
 
-    <!-- One place at a time: the card, the books, or what this phone recorded. -->
-    <div class="seg seg-card" id="files-seg" role="tablist">
-      <button class="active" data-view="card" onclick="setFilesView('card')">SD card</button>
-      <button data-view="books" onclick="setFilesView('books')">Books</button>
+    <div id="files-seg" class="library">
       <button data-view="phone" onclick="setFilesView('phone')">Tracks</button>
+      <button data-view="maps" onclick="setFilesView('maps')">Maps</button>
+      <button data-view="card" onclick="setFilesView('card')">SD card</button>
+      <button data-view="books" onclick="setFilesView('books')">Books</button>
     </div>
-
-    <div id="file-tools" class="field-line">
+    <div id="file-tools" class="field-line files-view hidden" data-view="maps">
       <button onclick="switchTab('tab-map');showToast('Frame the area, then tap the folded map to save it')"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>Offline map</button>
       <button onclick="markBase()" id="file-base"><svg viewBox="0 0 24 24"><path d="M5 22V3h14l-3 5 3 5H5"/></svg>Set base</button>
     </div>
+    <div class="files-view hidden" data-view="maps">
     <section id="saved-maps" class="group hidden">
       <div class="group-head">Saved areas</div>
       <div class="card" id="area-list"></div>
     </section>
+    <div id="maps-empty" class="empty">No areas saved on this phone</div>
+    </div>
     <section class="group files-view hidden" data-view="phone">
       <div class="group-head"><span>Recorded on this phone</span>
         <button class="link-btn" onclick="exportLog()">Export log</button>
@@ -512,6 +499,11 @@
       <h1>Settings</h1>
     </div>
 
+    <div class="library" id="settings-seg">
+      <button data-area="device" onclick="settingsArea('device')">Device</button>
+      <button data-area="field" onclick="settingsArea('field')">Safety</button>
+      <button data-area="app" onclick="settingsArea('app')">App</button>
+    </div>
     <label class="setting-query"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" class="input-box" id="settings-search" placeholder="Find a setting…" aria-label="Find a setting" oninput="findSettings()"></label>
     <small class="hidden" id="settings-empty">No settings match.</small>
     <!-- Until GLYPH answers, one line says so, not a label on every section. -->
@@ -599,6 +591,10 @@
       <div class="group-foot">Your place: off, only your team knows it. Internet: a Meshtastic node with internet near you can carry your public messages, and a public SOS, to people far away. Team and private messages never go that way.</div>
     </section>
 
+    <section class="group hidden" id="card-trip">
+      <div class="group-head"><span>Field check</span></div>
+      <div class="card" id="trip-summary"></div>
+    </section>
     <section class="group hidden" id="card-field">
       <div class="group-head"><span>Field tools</span></div>
       <div class="card rows">
@@ -734,7 +730,7 @@
       </div>
     </section>
 
-    <section class="group">
+    <section class="group" id="card-app">
       <div class="group-head"><span>App</span></div>
       <div class="card action-list">
         <!-- Shown only while the browser offers to install the app. -->
@@ -1055,6 +1051,22 @@
   <button class="danger-btn" id="rescue-send" onclick="this.parentNode.close();confirmSOS()">Broadcast SOS…</button>
   <small id="rescue-link"></small><small id="rescue-target"></small>
   <button id="rescue-med" onclick="this.parentNode.close();showMedical()">Medical card</button>
+</dialog>
+<dialog id="destinations" class="field-sheet picker">
+  <button class="link-btn" onclick="this.closest('dialog').close()">Close</button>
+  <h2>Send to</h2>
+  <button id="sec-dm" onclick="closePicker();openPeople()">One person<small id="person-hint">Private · choose a node</small></button>
+  <button id="sec-sec" onclick="closePicker();setSecureMode('ON')">My team<small>GLYPH team members</small></button>
+  <button id="sec-grp" class="hidden" onclick="closePicker();pickGroup()">Meshtastic group<small id="sec-grp-name">Shared channel</small></button>
+  <button id="sec-pub" class="active" onclick="closePicker();setSecureMode('OFF')">Public<small>Everyone on the open channel</small></button>
+  <button class="hidden" id="group-bar" onclick="closePicker();openGroup()">Group settings &amp; QR</button>
+  <div id="mesh-line"><span id="mesh-band">Meshtastic</span><button onclick="closePicker();openPeople()" id="mesh-peers">People</button></div>
+</dialog>
+<dialog id="quick-sheet" class="field-sheet">
+  <button class="link-btn" onclick="this.closest('dialog').close()">Close</button>
+  <h2>Quick messages</h2>
+  <div id="quick-bar" class="quick-bar"></div>
+  <small>Choose a draft, then tap send.</small>
 </dialog>
 <dialog id="people-dialog" class="field-sheet">
   <button class="link-btn" onclick="this.parentNode.close()">Close</button><h2>Private message</h2>

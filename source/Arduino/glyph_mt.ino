@@ -647,6 +647,7 @@ static void mtHeardBack(const MtHeader &h) {
 void mtTeamAcked(uint32_t counter) {
     for (auto &t : mtQueue) {
         if (t.used && t.team && t.text && t.counter == counter) {
+            if(t.onAir) tripAck(counter,true);
             if (t.phoneRef.length()) notifyPhone("SYS_TXSTATUS:" + t.phoneRef + "|heard");
             t.used = false;
             t.echo = "";
@@ -662,6 +663,7 @@ static void mtOnRouting(const MtHeader &h, const MtData &d) {
         if (t.text && t.phoneRef.length())
             notifyPhone("SYS_TXSTATUS:" + t.phoneRef + (err == MT_ERR_NONE ? "|heard" : "|rejected"));
         if (t.text && err == MT_ERR_NONE) {
+            if(t.onAir) tripAck(t.id,false);
             char ctr[10];
             snprintf(ctr, sizeof(ctr), "%08lX", (unsigned long)t.id);
             notifyPhone("SYS_ACK:" + who + "|" + who + ": " + ctr + ">" + myName);

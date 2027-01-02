@@ -151,6 +151,29 @@ const server = http
         (await p.evaluate(() => lines)).includes("CMD_TEXT:!00000002|Salut"),
       );
       await snap("dm");
+      assert(!(await p.isVisible("#quick-bar")));
+      await p.click("#recipient");
+      assert(await p.isVisible("#sec-dm"));
+      await snap("picker");
+      await p.keyboard.press("Escape");
+      const sentBefore = await p.evaluate(()=>lines.filter(l=>l.startsWith("CMD_TEXT:")).length);
+      await p.click("#open-quick");
+      await p.click("#quick-bar button:first-child");
+      assert.equal(await p.inputValue("#msg-input"),"OK");
+      assert.equal(await p.evaluate(()=>lines.filter(l=>l.startsWith("CMD_TEXT:")).length),sentBefore);
+      await p.fill("#msg-input","");
+      await p.click("#recipient");
+      await p.click("#sec-sec");
+      await p.waitForFunction(()=>lines.includes("CMD_SEC:ON"));
+      assert.equal(await p.textContent("#recipient-title"),"Ana");
+      await p.evaluate(()=>rx("SYS_CHAT:1"));
+      assert.equal(await p.textContent("#recipient-title"),"My team");
+      await p.click("#recipient");
+      await p.click("#sec-pub");
+      await p.waitForFunction(()=>lines.includes("CMD_SEC:OFF"));
+      await p.evaluate(()=>rx("SYS_CHAT:0"));
+      assert.equal(await p.textContent("#recipient-title"),"Public");
+      await p.evaluate(()=>startDirectMessage("!00000002"));
       assert(await p.evaluate(async () => {
         rx("SYS_CAPS:mt|med|mtnet|grp|safe|addr|txref");
         await sendQuick("Arrived");
@@ -261,7 +284,23 @@ const server = http
         rx("SYS_FIELD:0|0|0|210|0|3.91|0|0|0|0");
         rx("SYS_ENV:17,97");
       });
+      await snap("device");
+      await p.click("#card-fw .settings-row");
+      assert(await p.isVisible("#card-fw .card"));
+      await p.click('#settings-seg [data-area=app]');
+      assert(!(await p.isVisible("#card-fw")));
+      await p.click("#card-app .settings-row");
+      assert(await p.isVisible("#card-app .card"));
+      await p.click('#settings-seg [data-area=field]');
+      await p.evaluate(()=>{
+        rx("SYS_TRIP:1|1234|1500");
+        rx("SYS_GUARD:1|1|1|1|1|0|2|190|0|0|25|2");
+        if(devTrip.distM!==1234 || devTrip.elapsedS!==1500) throw Error("Guard changed the active recording");
+        rx("SYS_TRIP:0|0|0");
+      });
+      assert((await p.textContent("#trip-summary")).includes("ACK 2 min ago"));
       assert(await p.isVisible("#card-field"));
+      await p.click("#card-field .settings-row");
       assert(await p.evaluate(()=>document.querySelector(".t-hum").classList.contains("damp")));
       await snap("settings");
       assert((await p.textContent("#hint-reserve")).includes("3h 30m"));
@@ -295,6 +334,7 @@ const server = http
       await p.fill("#settings-search", "medical");
       assert(await p.isVisible("#card-medical"));
       await p.fill("#settings-search", "");
+      await p.click("#card-medical .settings-row");
       await p.click("#card-medical .info-dot");
       assert(await p.isVisible("#field-info"));
       await p.keyboard.press("Escape");
@@ -310,7 +350,10 @@ const server = http
         storeAreas([{n:45.83,s:45.8,w:25.65,e:25.69,layer:"vector",tiles:185,at:Date.now()}]);
         switchTab("tab-files");
       });
+      await p.click('#files-seg [data-view=maps]');
+      assert(!(await p.isVisible("#card-sd")));
       assert(await p.isVisible("#area-list button"));
+      await p.waitForTimeout(3000);
       await snap("files");
       await p.click("#area-list button");
       await p.waitForTimeout(1000);

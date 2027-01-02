@@ -319,6 +319,7 @@ void renderMap() {
                              [&](int x, int y) { display.fillRect(x, y, 2, 2, GxEPD_BLACK); });
         }
 
+        if (!simActive) tripMap(centerLat,centerLon,scale,cosLat,mapCX,mapCY,contentW,scrH);
         if (hasFix || last) {
             int userX = mapCX + (posLon - centerLon) * scale * cosLat;
             int userY = mapCY - (posLat - centerLat) * scale;
@@ -834,6 +835,7 @@ static void drawMenuIcon(MainMenuId id, int x, int y, int size, uint16_t c) {
             line(2.5f, 3, 1.2f, 5.5f); line(1.2f, 5.5f, 2.5f, 8);
             line(13.5f, 3, 14.8f, 5.5f); line(14.8f, 5.5f, 13.5f, 8);
             break;
+        case MI_TRIP:
         case MI_SAFE:     // a shield with a tick
             line(8, 1, 14, 3.5f); line(14, 3.5f, 14, 8); line(14, 8, 8, 15);
             line(8, 15, 2, 8); line(2, 8, 2, 3.5f); line(2, 3.5f, 8, 1);
@@ -868,6 +870,7 @@ static String menuItemState(MainMenuId id) {
         case MI_CLOCK: return formatLocalTime();
         case MI_PEOPLE: return String(peopleCount()) + " HEARD";
         case MI_COMPASS: return gpsCourseValid() ? String((int)lroundf(currentHeading+360)%360)+" DEG" : mag_ok ? "GPS+MAG" : "GPS";
+        case MI_TRIP:  return "CHECK";
         case MI_SAFE:  return safetyMenuState();
         case MI_MED:   return medicalFilled() ? "READY" : "EMPTY";
         case MI_TEAM:  return myTeam;
@@ -910,6 +913,7 @@ void renderMenuMain() {
             case MI_LANG:  titles[i] = tr_lang[currentLang]; break;
             case MI_PEOPLE: titles[i] = tr_people[currentLang]; break;
             case MI_COMPASS: titles[i] = tr_compass[currentLang]; break;
+            case MI_TRIP:  titles[i] = currentLang==0 ? "Teren" : "Field"; break;
             case MI_SAFE:  titles[i] = tr_safe[currentLang]; break;
             case MI_MED:   titles[i] = tr_med[currentLang]; break;
             case MI_UTC:   titles[i] = tr_set_utc[currentLang]; break;
@@ -1275,6 +1279,7 @@ void updateUI() {
         case PAGE_READER: renderReader(); break;
         case PAGE_MENU_PHONE: renderMenuPhone(); break;
         case PAGE_MEDICAL: renderMedical(); break;
+        case PAGE_TRIP: tripRender(); break;
         case PAGE_SAFETY: renderSafety(); break;
         case PAGE_PEOPLE: renderPeople(); break;
         default: break;

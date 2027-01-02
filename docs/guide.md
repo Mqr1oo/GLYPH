@@ -18,7 +18,7 @@ Everything you need to get from the box to the trail.
 
 1. **Install the app**: download `GLYPH-x.y.z.apk` from
    [Releases](https://github.com/Mqr1oo/GLYPH/releases/latest) and open it on your Android phone.
-   Launch online and reopen after the 1.3.2 update downloads. Check for firmware 02.01.27.2.
+   Launch online and reopen after the 1.3.2 update downloads. Check for firmware 02.01.27.3.
 2. **Install the firmware**: the app opens on the *Install firmware* screen. Plug GLYPH into the
    phone with a USB-C data cable and tap
    **Install**. GLYPH restarts after about a minute.
@@ -51,12 +51,12 @@ GLYPH has three buttons, **A**, **B** and **C**. The menus:
 
 ## Messages
 
-Use the same region, LongFast and frequency slot. Start with a short public test.
+Tap the conversation title to choose a recipient. The + button inserts a draft for review. Use the same region, LongFast and frequency slot. Start with a short public test.
 
 - **Public** reaches the open channel. Other nodes may forward it.
-- **Private** sends to one node. Verify its full ID and exchange NodeInfo first.
-- **Group** shares one named Meshtastic channel. Keep the link and QR secret.
-- **Team** is for GLYPH devices with the same team settings.
+- **One person** sends to one node. Verify its full ID and exchange NodeInfo first.
+- **Meshtastic group** shares one named Meshtastic channel. Keep the link and QR secret.
+- **My team** is for GLYPH devices with the same team settings.
 
 A radio ACK does not prove that a person read the message. SOS can reach public radio even when a private conversation is open. Check the recipients before sending. Radio SOS does not contact emergency services.
 
@@ -86,16 +86,27 @@ Open [the map converter](https://mqr1oo.github.io/GLYPH_/flasher/map.html) or op
 
 North is up. Thin solid lines are roads, short dashes are paths and long dashes are waterways. SD indicates visible map lines. B changes zoom. FIT can show the whole area. Use 1KM or 200M to center on your position. X with NO GPS marks a previous fix with age in minutes. C opens the route list. Use B to select a KML, then C and B to select RETURN or FORWARD. No routing around hazards is performed. A+B records a track. The screen keeps up to 350 recent points while recording. Use a card to save KML.
 
+### On GLYPH · Field
+
+Open Field (Teren) in the main menu. Press C to advance, B to act and A to exit. To review results on Android, open Settings → Safety.
+
+- Check runs on entry. It checks battery, GPS, LoRa readiness, accelerometer presence and a temporary SD file. B repeats the check.
+- Team test sends RADIO TEST without coordinates only when you press B. Allow up to 60 seconds for an ACK from a GLYPH teammate.
+- Radio pin is optional. Your own position at a team or direct radio ACK stays in RAM for up to 24 h. A later ACK without a usable fix removes the previous pin. Coverage can change.
+- Fall check is off by default. While awake, an impact followed by about 15 seconds of stillness can show a local prompt. B dismisses it. This experimental feature can miss falls and trigger false prompts. It never initiates SOS. The separate safety timer can.
+- Return compares minutes until sunset and available battery estimates to elapsed recording time plus 30 minutes. It warns once per recording, including when already at reserve. The [solar estimate](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) needs a current GNSS fix and time. Terrain and weather can shorten daylight. Return time can differ greatly from time spent on the way out.
+- Save Car, Shelter or Exit with B at a valid fix. Press B twice to erase an existing pin. Distance and bearing are straight-line estimates. The pins are visible on the map when in frame.
+
 ### Field tools
 
 - In Files → Tracks, Backtrack follows recorded points in reverse. Check for gaps before relying on a trail.
-- Settings → Field tools has three optional switches. Auto reserve moves from Normal to Eco after one minute at 20% or less while discharging outside SOS. Switch back manually. The battery estimate to 20% needs at least 30 minutes and a four-point drop in the same mode.
+- Settings → Safety → Field tools has three optional switches. Auto reserve moves from Normal to Eco after one minute at 20% or less while discharging outside SOS. Switch back manually. The battery estimate to 20% needs at least 30 minutes and a four-point drop in the same mode.
 - Last GPS on e-ink can show coordinates and UTC at controlled low-battery shutdown. Sudden power loss cannot refresh the panel.
 - The climate log writes climate.csv on the card about every five minutes during active use. View Trends in Files → SD card. A dew point spread of 2 °C or less is a rough warning based on air inside the case. It cannot detect water on a surface.
 
 ## Recording a track
 
-Press **A + B** on GLYPH, or use **Settings › On GLYPH** in the app. GLYPH records your track to the memory card as
+Press **A + B** on GLYPH, or use **Settings › Device › On GLYPH** in the app. GLYPH records your track to the memory card as
 **KML**, and the app draws it live while it is connected. Tracks are in the **Files** tab, where you
 can export them. KML files open in Google Earth and most map apps.
 
@@ -119,13 +130,13 @@ Hold **B + C** on GLYPH or tap **SOS** and then **Broadcast SOS** in the app. Ch
 
 <sub>* Historical estimates for a 3400 mAh 18650 cell. Current firmware has not been endurance tested.</sub>
 
-Change the mode in **Settings › Team and power** or on the device. Eco keeps the connection while awake. Standby can suspend Bluetooth. Stealth stops LoRa and live GNSS readings. Bluetooth may remain connected.
+Change the mode in **Settings › Device › Team and power** or on the device. Eco keeps the connection while awake. Standby can suspend Bluetooth. Stealth stops LoRa and live GNSS readings. Bluetooth may remain connected.
 
 ## Updates
 
 - **The app** updates itself: a new version downloads in the background and starts the next time
   you open the app.
-- **GLYPH** updates over Wi-Fi: **Settings › Firmware › Update over Wi-Fi**. It checks every update
+- **GLYPH** updates over Wi-Fi: **Settings › Device › Firmware › Update over Wi-Fi**. It checks every update
   before switching to it, and keeps the old firmware if something goes wrong.
 
 ## Troubleshooting
@@ -133,7 +144,7 @@ Change the mode in **Settings › Team and power** or on the device. Eco keeps t
 | Problem | Try this |
 |---|---|
 | The app does not find GLYPH | Bluetooth on, the *Nearby devices* permission allowed, and GLYPH in **Normal** mode. Tap the logo again |
-| Pairing fails | **Settings › Security › Forget paired phones** on the app side, remove GLYPH from Android's Bluetooth settings, and pair again |
+| Pairing fails | **Settings › Device › Security › Forget paired phones** on the app side, remove GLYPH from Android's Bluetooth settings, and pair again |
 | *GLYPH is not plugged in* when installing | Use a cable that carries data: many USB-C cables only charge |
 | Status shows **NO** and a module name | That module does not answer: check its Qwiic plug, then run the [diagnostic](../diagnostic/README.md) |
 | GLYPH cannot update over Wi-Fi | The app tells you if its firmware is too old: install once over USB-C |

@@ -3,7 +3,7 @@
 The software inside GLYPH: the LoRa radio and mesh, encryption, GPS, the e-ink interface, the
 memory card, Bluetooth and updates over Wi-Fi.
 
-[Firmware 02.01.27.2](https://mqr1oo.github.io/GLYPH_/flasher/) | [Source](../source/Arduino/)
+[Firmware 02.01.27.3](https://mqr1oo.github.io/GLYPH_/flasher/) | [Source](../source/Arduino/)
 
 ---
 
@@ -21,7 +21,7 @@ GLYPH keeps its settings and Bluetooth pairing. Tick *Erase everything* for a fa
 
 ## Updates over Wi-Fi
 
-Once installed, GLYPH updates itself. In the app, open **Settings › Firmware › Update over Wi-Fi**.
+Once installed, GLYPH updates itself. In the app, open **Settings › Device › Firmware › Update over Wi-Fi**.
 GLYPH downloads the new version, checks it against its published SHA-256, and only then switches
 to it. If the update is interrupted, it keeps the firmware it already had.
 
