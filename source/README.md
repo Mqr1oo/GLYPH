@@ -136,8 +136,12 @@ Run the tests with `./test/run.sh` (needs `g++` and `libmbedtls-dev`).
 GPL-3.0. See [LICENSE](LICENSE).
 
 
-## Offline field tools · 02.01.27.3
+## Offline field tools · 02.01.27.4
+
+[Download Europe for microSD](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Europe.zip). Extract GLYPH to the card root. Press B in Map for 5KM or 20KM. W and H mark unverified water points and huts. Regional relief © GEBCO Compilation Group (2025) via GMT, lines from Natural Earth and POIs [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). To rebuild use Python 3, numpy, Pillow and curl with python tools/europe.py DIRECTORY --download. Verify with python test/atlas.py DIRECTORY/GLYPH-Europe.zip.
 
 Prepare a local vector layer with [the offline converter](flasher/map.html). Copy map.glc to the microSD root before boot. Open Map, use B for zoom and C for KML routes. Choose RETURN to reverse the loaded route. X marks a previous position when GNSS is lost. No phone is required in the field.
 
 Open Field on GLYPH for the SD check, Team test, ACK pin, local fall prompt, return margin and three saved waypoints. In Settings → Safety → Field tools, opt into Eco reserve, last position on the low-battery screen or climate.csv. See [field guide](GHID-TEREN.md) for limits and controls.
+
+[Romania streets](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Romania.zip) from Geofabrik, (c) OpenStreetMap contributors, ODbL 1.0. Merge GLYPH folders. Press B for 200M or 1KM. Rebuild with osmium and python tools/roads.py romania.osm.pbf GLYPH-Romania.zip.

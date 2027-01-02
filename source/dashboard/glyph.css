@@ -1284,3 +1284,10 @@ body:has(#tab-comms.active) #sec-badge{display:none}
 #trip-summary>div+div{border-top:1px solid var(--line)}
 #trip-summary span{color:var(--ink-2);text-align:right}
 #trip-summary strong{display:block;color:#ffbf69;padding:10px 0}
+
+#atlas-europe{margin:0 0 18px}
+#atlas-europe .atlas-link{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid #335396;background:#142955;border-radius:16px;text-decoration:none;color:var(--ink);font-weight:600}
+#atlas-europe .atlas-link + .atlas-link{margin-top:8px}
+.atlas-link svg{width:24px;color:#a6c1ff}
+#atlas-europe small,#med-idle-row small{display:block;color:var(--ink-2);font-size:12px;font-weight:450;margin-top:4px;line-height:1.45}
+#atlas-europe small a{color:inherit}

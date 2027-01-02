@@ -1,8 +1,8 @@
-# GLYPH în teren · 02.01.27.3
+# GLYPH în teren · 02.01.27.4
 
 ## Instalare
 
-Instalează [GLYPH 1.3.2](https://github.com/Mqr1oo/GLYPH/releases/latest) și pornește aplicația cu internet. După descărcarea actualizării, redeschide-o. Verifică versiunea 02.01.27.3 înainte să instalezi firmware-ul prin USB. Dacă apare vechiul ecran de activare, poți folosi direct [instalatorul USB](https://mqr1oo.github.io/GLYPH_/flasher/) de pe calculator.
+Instalează [GLYPH 1.3.2](https://github.com/Mqr1oo/GLYPH/releases/latest) și pornește aplicația cu internet. După descărcarea actualizării, redeschide-o. Verifică versiunea 02.01.27.4 înainte să instalezi firmware-ul prin USB. Dacă apare vechiul ecran de activare, poți folosi direct [instalatorul USB](https://mqr1oo.github.io/GLYPH_/flasher/) de pe calculator.
 
 ## Teren pe e-paper
 
@@ -34,12 +34,14 @@ Deschide **Teren / Field**. C trece la pagina următoare, A revine în meniu, B 
 Deschide BUSOLA din meniul principal. A revine la meniu. Nordul este sus pe cadran.
 
 - **GPS COURSE** arată încotro te deplasezi. Mergi drept, în aer liber. Citirea apare de la 2,5 km/h dacă receptorul estimează o eroare de direcție de cel mult 25°. Oprește-te și indicația GPS poate dispărea.
-- **MAG / GPS** este disponibilă dacă placa detectează LIS3MDL și accelerometrul. Scoate cablul, ține GLYPH orizontal și departe de metal și magneți. Apasă C și rotește dispozitivul încet, o tură completă în sens orar, în aproximativ 10–15 secunde. Apasă B. Când apare „Walk straight”, mergi drept cu marginea de sus orientată înainte. Apasă din nou B la „Top forward”. Sincronizarea cere o eroare GPS estimată de cel mult 12°. Repetă după repornire.
+- **MAG / IMU** folosește magnetometrul LIS3MDL și verifică nivelul cu accelerometrul. Fără cablu USB și departe de metal, ține GLYPH orizontal, apasă C și rotește lent aparatul în sens orar o tură completă, în circa 12–15 secunde. B încheie rotirea. Dacă apare „Turn slowly again”, repetă rotația.
+- La **ALIGN** alege o singură referință. Dacă știi nordul, îndreaptă marginea de sus spre el și apasă B stând pe loc. Altfel mergi drept cu marginea de sus înainte și apasă C când GPS-ul indică direcția suficient de precis. Referința greșită decalează toate citirile. „Saved” confirmă salvarea calibrării.
+- Ține Busola deschisă pe aparat pentru a vedea direcția GLYPH și pe telefon. „No LIS3MDL” sau „No IMU” înseamnă că senzorul respectiv nu a fost detectat. Dacă aparatul este înclinat, la încărcare sau în câmp magnetic perturbat, poate afișa direcția de deplasare GPS ori nicio valoare.
 - Verifică indicația pe un reper cunoscut și după o întoarcere de 90°. Dacă nu corespunde, repetă calibrarea și folosește o sursă independentă pentru orientare. Ecranul e-ink se actualizează cu întârziere.
 
 ## Date de la sateliți, fără internet
 
-În Home, apasă cadranul pentru direcția de deplasare și precizie. Altitudinea apare cu poziție 3D și firmware 02.01.27.3. PDOP descrie geometria sateliților folosiți. Un număr mai mic este mai favorabil. Estimarea până la apus folosește poziția și ceasul telefonului, după [metoda NOAA](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF). Relieful poate scurta lumina disponibilă.
+În Home, apasă cadranul pentru direcția de deplasare și precizie. Altitudinea apare cu poziție 3D și firmware 02.01.27.4. PDOP descrie geometria sateliților folosiți. Un număr mai mic este mai favorabil. Estimarea până la apus folosește poziția și ceasul telefonului, după [metoda NOAA](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF). Relieful poate scurta lumina disponibilă.
 
 Receptorul [SAM-M8Q](https://www.u-blox.com/en/product/sam-m8q-module) primește date GNSS. GLYPH transmite mesajele prin LoRa terestru. Nu există un serviciu de SOS prin satelit în această versiune.
 
@@ -56,6 +58,24 @@ Ambele dispozitive au nevoie de setări radio compatibile, inclusiv regiunea și
 Codul QR din SOS arată ultima poziție primită și ora UTC. Verifică vechimea citirii. QR-ul nu transmite nimic la distanță. Fișa medicală de pe e-ink poate fi citită de oricine găsește aparatul.
 
 În Meshtastic group poți importa un link cu mai multe canale și alege unul. Verifică numele și numărul. În Private verifică ID-ul împreună cu destinatarul. „Sent on air” înseamnă emisie locală, „relayed” retransmisie, iar „radio ACK” confirmare de la un nod. Niciuna nu dovedește citirea mesajului.
+
+## Fișa medicală pe e-paper
+
+Completează Settings → Safety → Medical card și apasă Save on GLYPH. Activează Show in standby doar dacă accepți că oricine poate citi fișa. Poți comuta și pe aparat din fișa medicală cu C, apoi B pentru confirmare sau A pentru anulare. Verifică dacă meniul indică IDLE ON.
+
+Standby apare după aproximativ patru minute de inactivitate. Deconectează telefonul, oprește înregistrarea și lasă aparatul nemișcat pentru probă. Aplicația conectată poate menține aparatul treaz. În standby fișa activată înlocuiește ecranul de repaus, inclusiv pagina unei cărți. Oprirea controlată din cauza bateriei afișează automat fișa salvată. Scoaterea bruscă a bateriei nu permite actualizarea ecranului.
+
+## Europa pe microSD
+
+1. Descarcă [GLYPH-Europe.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Europe.zip) din Files → Maps, înainte de plecare. Pregătește circa 1 GB liberi pe un card FAT32.
+2. Extrage folderul **GLYPH** direct în rădăcina cardului. De exemplu, pentru România trebuie să existe /GLYPH/N40E020.GLA. Cele 66 de fișiere GLA și cele 3 fișiere GLP sunt independente de map.glc și de hărțile salvate pe telefon.
+3. Pornește aparatul cu cardul introdus, obține poziție GPS și deschide harta. B schimbă scara. Folosește **5KM** sau **20KM**. EU indică date încărcate, NO SD indică lipsa cardului, NO EU indică o zonă indisponibilă sau necitită. În timpul transferurilor citirea poate fi suspendată.
+4. Pentru harta politică apasă B după 20KM. **EUROPE** arată continentul și codurile de țară chiar și fără GPS. **POLITICAL** afișează țări, frontiere și orașe importante. **CITIES** afișează localități și delimitări regionale punctate. Ultimele două vederi se centrează pe poziția GPS sau pe centrul unui traseu KML european. Inelul marchează poziția doar la o citire GPS activă. Apasă B din nou pentru 5KM.
+5. Pentru străzi descarcă [GLYPH-Romania.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Romania.zip) și adaugă fișierele GLR în același folder GLYPH. La **200M** și **1KM** vezi drumurile principale mai groase, străzile subțiri și potecile sau pistele cu linie întreruptă. Fără nume de străzi. La **5KM** și **20KM** rămân doar drumurile principale. Accesul și starea drumurilor nu sunt verificate.
+6. Curbele au pasul de bază de 50 m la 5KM și 200 m la 20KM. Cele principale sunt continue. Pe pante abrupte unele linii intermediare sunt omise. Frontierele au liniuțe lungi, delimitările regionale liniuțe scurte. La 200M relieful european e omis, fiind prea grosier. Poate fi afișat relieful unui traseu trimis din aplicație.
+7. **W** marchează un punct raportat ca apă de băut. **H** indică o cabană montană sau un refugiu. Datele nu confirmă calitatea apei, existența sursei sau accesul. Simbolurile apropiate pot fi omise pentru lizibilitate.
+
+Relieful [GEBCO 2025 prin GMT](https://www.generic-mapping-tools.org/remote-datasets/earth-gebco.html) are o grilă de 15 secunde de arc, aproximativ 460 m nord-sud. Date orientative pentru uscat, fără utilizare maritimă. Liniile sunt generalizate din [Natural Earth](https://www.naturalearthdata.com/). Punctele provin din [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0, extras din 2 ianuarie 2027. Zona extrasă se extinde dincolo de Europa, între 30°V și 75°E, de la 30°N la 85°N pentru puncte. Nu este o hartă completă a potecilor.
 
 ## Harta pe aparat, fără telefon
 
@@ -75,6 +95,14 @@ Opțiunile 2, 3 și 8 se activează separat în Settings → Safety → Field to
 6. **Punct de întâlnire** — distribuie un reper și ora printr-un mesaj privat Meshtastic, cu răspuns scurt de confirmare.
 7. **Verificare radio înainte de traseu** — două noduri schimbă un mesaj de probă și raportează ora, semnalul și numărul de retransmisii.
 8. **Jurnal de condens** — pe microSD, climate.csv include temperatura, umiditatea, punctul de rouă și bateria la circa 5 minute de funcționare, fără coordonate. Vezi Files → SD card → Trends. Marja ≤2 °C este un indiciu orientativ. Senzorul măsoară aerul din carcasă, nu apa de pe componente.
+
+## Idei pentru versiunile viitoare
+
+- **Ultimul contact**. Marchează pe traseu locul și ora ultimei confirmări primite de la un coleg. Păstrează reperul local, fără a promite acoperire radio.
+- **Test de card**. Verifică înainte de plecare dacă fișierele pentru traseul ales se pot citi pe tot parcursul lui.
+- **Rezervă pentru retur**. Compară consumul observat pe drum cu durata estimată a revenirii. Ascunde estimarea când nu există suficiente măsurători.
+- **Mesaj de ajutor bilingv**. Pregătește local coordonatele, ora ultimei poziții, numărul de persoane și textul ales. Cere confirmare înainte de trimitere.
+- **Antrenament offline**. Simulează pașii unei alerte cu transmisia radio dezactivată și ecran marcat TEST.
 
 ## Cât ține bateria ta?
 

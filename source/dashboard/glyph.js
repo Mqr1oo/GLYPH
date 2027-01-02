@@ -462,6 +462,11 @@ function handleIncomingData(event) {
         return;
     }
     if (val.startsWith("SYS_SATS:")) { document.getElementById('val-sats').innerText = val.split(":")[1]; return; }
+    if (val.startsWith("SYS_MAG:")) {
+        const deg=Number(val.slice(8));
+        boardHeading=isConnected && /^SYS_MAG:[0-9]{1,3}$/.test(val) && deg<360 ? {deg,at:Date.now()} : null;
+        updateField(); return;
+    }
     if (val.startsWith("SYS_GUARD:")) { receiveTrip(val.slice(10)); return; }
     if (val.startsWith("SYS_FIELD:")) { receiveField(val.slice(10)); return; }
     if (val === 'SYS_ENV_NONE') { clearClimate(); return; }

@@ -189,6 +189,7 @@ void renderMap() {
     const bool hasRoute = (currentKmlOverlay != "" && kmlCacheValid);
     const bool hasFix   = (liveGnssFix() || simActive);
     int zoom = mapZoomLevel;
+    if(zoom>=ZOOM_EUROPE && zoom<=ZOOM_CITIES) { renderPolitical(zoom); return; }
     if (zoom == ZOOM_ROUTE && !hasRoute) zoom = ZOOM_FIT;
 
     // The track walked is drawn only while recording: kept between
@@ -201,7 +202,7 @@ void renderMap() {
     const bool last = !hasFix && mapHasLast;
     const bool overview = roads && !hasRoute && !trail && (!hasFix && !last || zoom == ZOOM_FIT);
     const bool hasMapContent = hasFix || last || trail > 0 || hasRoute || roads;
-    bool lastVisible = false, streetsVisible = false;
+    bool lastVisible = false, streetsVisible = false, atlasVisible=false;
 
     // One coherent position read for the whole render, so the map cannot mix
     // a latitude from one fix with a longitude from the next.
@@ -276,7 +277,8 @@ void renderMap() {
             double scaleLon = (contentW / 2.0 - 12) / ((dLon / 2.0) * cosL);
             scale = min(scaleLat, scaleLon);
         } else {
-            const double span = (zoom == ZOOM_MID) ? MAP_SPAN_MID_DEG : MAP_SPAN_NEAR_DEG;
+            const double span = zoom==ZOOM_REGION ? .18 : zoom==ZOOM_HILLS ? .045 :
+                (zoom == ZOOM_MID) ? MAP_SPAN_MID_DEG : MAP_SPAN_NEAR_DEG;
             double cosL = cos(centerLat * PI / 180.0);
             double scaleLat = (scrH / 2.0 - 15) / (span / 2.0);
             double scaleLon = (contentW / 2.0 - 15) / ((span / 2.0) * cosL);
@@ -289,9 +291,11 @@ void renderMap() {
         mapDrawnScale = scale;
 
         // Relief from the app, dotted, under everything else.
-        bool relief = drawTerrain(centerLat, centerLon, scale, cosLat, mapCX, mapCY, contentW, scrH, false);
-        streetsVisible = roads && drawTerrain(centerLat, centerLon, scale, cosLat, mapCX, mapCY, contentW, scrH, true);
-        if (!relief && !streetsVisible) drawGrid();
+        streetsVisible=drawRoads(centerLat,centerLon,scale,cosLat,mapCX,mapCY,contentW,scrH,zoom);
+        atlasVisible=drawAtlas(centerLat,centerLon,scale,cosLat,mapCX,mapCY,contentW,scrH,zoom);
+        bool relief = (!atlasVisible || zoom==ZOOM_NEAR) && drawTerrain(centerLat, centerLon, scale, cosLat, mapCX, mapCY, contentW, scrH, false);
+        streetsVisible = streetsVisible || (roads && drawTerrain(centerLat, centerLon, scale, cosLat, mapCX, mapCY, contentW, scrH, true));
+        if (!atlasVisible && !relief && !streetsVisible) drawGrid();
 
         // Drawn from RAM: the route stays on the map even if the card comes out.
         // On the route, the part behind you is solid and the part ahead dashed.
@@ -383,7 +387,7 @@ void renderMap() {
     u8g2Fonts.setForegroundColor(GxEPD_BLACK);
     u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
     u8g2Fonts.setCursor(contentW-32,32);
-    u8g2Fonts.print(simActive ? "SIM" : streetsVisible ? "SD" : "");
+    u8g2Fonts.print(simActive ? "SIM" : atlasVisible?"EU":streetsVisible ? "SD" : "");
     u8g2Fonts.setCursor(contentW-15,32);
     u8g2Fonts.print("N");
     display.fillTriangle(contentW-6,23,contentW-9,31,contentW-3,31,GxEPD_BLACK);
@@ -414,6 +418,9 @@ void renderMap() {
         distStr = formatMapDist(sessionTotalDistance);
     }
 
+    if (!isRecording && !hasRoute && (zoom==ZOOM_HILLS || zoom==ZOOM_REGION) && hasFix) {
+        distStr=atlasVisible ? (zoom==ZOOM_HILLS?"EU 50m":"EU 200m") : !sdDetected?"NO SD":"NO EU";
+    }
     if (returningRoute && hasRoute) {
         distStr = routeBreaks ? "BACK GAP " : "BACK ";
         if (!hasFix) distStr += "NO GPS";
@@ -444,7 +451,7 @@ void renderMap() {
         u8g2Fonts.print(altStr);
     }
 
-    const char* zoomTxt = (zoom == ZOOM_ROUTE) ? "ROUTE" :
+    const char* zoomTxt = zoom==ZOOM_HILLS?"5KM":zoom==ZOOM_REGION?"20KM":(zoom == ZOOM_ROUTE) ? "ROUTE" :
                           (zoom == ZOOM_MID)   ? "1KM"   :
                           (zoom == ZOOM_NEAR)  ? "200M"  : "FIT";
     drawSidebarBtn(cx, 30, "A", "EXT");
@@ -872,7 +879,7 @@ static String menuItemState(MainMenuId id) {
         case MI_COMPASS: return gpsCourseValid() ? String((int)lroundf(currentHeading+360)%360)+" DEG" : mag_ok ? "GPS+MAG" : "GPS";
         case MI_TRIP:  return "CHECK";
         case MI_SAFE:  return safetyMenuState();
-        case MI_MED:   return medicalFilled() ? "READY" : "EMPTY";
+        case MI_MED:   return medicalFilled() ? (standbyMedical?"IDLE ON":"C: IDLE") : "EMPTY";
         case MI_TEAM:  return myTeam;
         case MI_POWER: {
             const char *m[] = { "NORMAL", "ECO", "STEALTH" };

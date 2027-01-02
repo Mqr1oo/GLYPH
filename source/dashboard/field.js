@@ -1,5 +1,6 @@
 // Field tools are local. Only a deliberately marked base persists across restarts.
 const fieldEl = id => document.getElementById(id);
+let boardHeading=null;
 let pendingNav = null, lastReading = null, basePoint = null, sosWait;
 try {
     const b = JSON.parse(localStorage.getItem('glyph.base'));
@@ -14,7 +15,8 @@ function updateField() {
     const fresh = recentFix();
     fieldEl('mesh-band').textContent = isConnected && deviceCaps.has('mt') ? 'Meshtastic · LongFast' : 'Meshtastic';
     fieldEl('mesh-peers').textContent = people.size ? 'People ('+people.size+')' : 'People';
-    const course = fresh && Date.now()-lastReading.at < 12000 ? lastReading.course : -1;
+    const magnetic=isConnected && boardHeading && Date.now()>=boardHeading.at && Date.now()-boardHeading.at<3500;
+    const course = magnetic ? boardHeading.deg : fresh && Date.now()-lastReading.at < 12000 ? lastReading.course : -1;
     const validCourse = Number.isFinite(course) && course >= 0 && course < 360;
     fieldEl('course-needle').classList.toggle('hidden', !validCourse);
     fieldEl('course-needle').setAttribute('transform', 'rotate('+(validCourse ? course : 0)+' 50 50)');
@@ -30,8 +32,9 @@ function updateField() {
         if (isConnected) setFixText('searching', 'warn');
     }
     const nav = fieldEl('field-course');
-    nav.classList.toggle('hidden',!fresh || !Number.isFinite(lastReading.accuracy));
-    if (fresh && Number.isFinite(lastReading.accuracy)) {
+    nav.classList.toggle('hidden',!magnetic && (!fresh || !Number.isFinite(lastReading.accuracy)));
+    if (magnetic) nav.textContent='MAG / IMU · '+course+'° · GLYPH';
+    else if (fresh && Number.isFinite(lastReading.accuracy)) {
         const hasCourse = validCourse && Number.isFinite(lastReading.speed);
         nav.textContent = 'GPS ~'+Math.ceil(lastReading.accuracy)+' m'+(hasCourse
             ? ' · '+Math.round(course)%360+'° · '+lastReading.speed.toFixed(1)+' km/h' : '');
@@ -231,6 +234,10 @@ function startDirectMessage(id) {
     fieldEl('msg-input').focus();
 }
 function resetField() {
+    boardHeading=null;
+    clearTimeout(medIdleTimer);
+    fieldEl('med-idle-row').classList.add('hidden');
+    fieldEl('med-idle').checked=false;
     fieldState = null;
     clearTimeout(fieldPending?.timer);
     fieldPending = null;
@@ -384,6 +391,7 @@ for (const section of document.querySelectorAll('section.group')) {
 }
 addInfo(fieldEl('card-safety').querySelector('.group-head'),'Safety timer','Check in before time runs out. After a 3-minute warning, GLYPH sends a radio SOS even without your phone. The timer can override Stealth.');
 addInfo(document.querySelector('.comms-top'),'Messages','Public reaches the open channel. Team uses your GLYPH team. Group uses a shared Meshtastic key. Private addresses one node. Verify its ID with the person. A key alone does not prove identity. Sent on air means the radio transmitted. Relayed means another node repeated it. A radio ACK never proves a person read it.');
+addInfo(fieldEl('atlas-europe').querySelector('.group-head'),'Europe on e-paper','Download with internet. Merge both GLYPH folders at the microSD root (1 GB free). In Romania use 200M or 1KM for streets and dashed paths. Insert the card before startup. Open Map and press B. EUROPE shows country codes, POLITICAL shows borders and capitals, CITIES shows towns and regions. Use GPS or a loaded European route for detail. 5KM and 20KM show terrain. W is a reported water point, H a mountain hut. Check water quality and availability locally. Borders and terrain are approximate. Not for marine navigation.');
 addInfo(document.querySelector('#tab-files .page-head'),'Offline files','Tracks stay on the phone. SD card and Books use Bluetooth. Save detailed maps before leaving coverage.');
 addInfo(document.querySelector('#tab-control .page-head'),'Settings','Tap a section to expand it or search by name. Connect GLYPH to see supported features. Find the guide and USB install under App.');
 addInfo(fieldEl('offline-note'),'Offline map','Use saved areas and local town search. Automatic routing needs internet. Straight lines may cross obstacles.');
@@ -445,12 +453,13 @@ function altitudeLabel(p) {
 }
 function showNavigation() {
     const p = lastReading;
-    if (!recentFix()) return explain('GPS course','Connect GLYPH outdoors. Walk steadily to see your direction of travel. The dial points north up and does not track phone rotation.');
+    const compassHelp='Open Compass on GLYPH. Unplug USB, keep flat, press C and rotate slowly clockwise through 360°. Press B to finish. Point the top edge to known north and press B again, or walk straight forward with GPS and press C. MAG / IMU follows GLYPH while Compass is open. GPS course follows movement.';
+    if (!recentFix()) return explain('Compass',compassHelp);
     const details = [coords(p), 'Received '+stamp(p)];
     if (altitudeLabel(p)) details.push('Altitude MSL  '+altitudeLabel(p)+' ± '+Math.ceil(p.vertical)+' m');
     if (p.pdop > 0) details.push('Satellite geometry · PDOP '+p.pdop.toFixed(2)+' (lower is better)');
     if (p.course >= 0 && Date.now()-p.at < 12000) details.push('Course over ground  '+Math.round(p.course)%360+'° true ± '+Math.ceil(p.error)+'°');
-    details.push('North is up. The arrow shows travel direction only while moving.',
+    details.push(compassHelp,
         'Sunset uses the phone clock and a flat horizon. Mountains can block sunlight earlier.');
     explain('GNSS details', details.join('\n'));
 }

@@ -12,6 +12,7 @@ typedef uint32_t TickType_t;      // FreeRTOS, pentru glyph_config.h
 #include "../Arduino/glyph_config.h"
 #include "../Arduino/glyph_field_core.h"
 #include "../Arduino/glyph_trip_core.h"
+#include "../Arduino/glyph_atlas_core.h"
 
 #include <cassert>
 #include <iostream>
@@ -849,6 +850,18 @@ int main() {
     testKmlParser();
     testMapCore();
     testTrips();
+    CHECK(atlasRange(6412,13854,13854),"first DEM cell");
+    CHECK(!atlasRange(6411,13853,13854) && !atlasRange(6412,13855,13854),"atlas bounds");
+    CHECK(!atlasRange(6412,13855,14000) && !atlasRange(8000,4000,16000),"partial or inverted cell");
+    int segments=0;
+    atlasCell(0,100,100,0,50,[&](int z,float x,float y,float X,float Y){
+        CHECK(fabsf(x-z/100.f)<.001f && x==X && y!=Y,"linear contour"); segments++;
+    });
+    CHECK(segments==2,"two contours");
+    atlasCell(10,10,10,10,50,[&](int,float,float,float,float){segments++;});
+    CHECK(segments==2,"flat area");
+    atlasCell(0,100,0,100,50,[&](int,float,float,float,float){segments++;});
+    CHECK(segments==6,"saddle");
     testSatReport();
     testMedical();
     testSafety();

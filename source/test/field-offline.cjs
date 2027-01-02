@@ -115,6 +115,18 @@ const server = http
         ].forEach(rx);
       });
       await snap("gps");
+      await p.evaluate(()=>{rx("SYS_GPS:NO FIX");rx("SYS_MAG:271")});
+      assert((await p.textContent("#field-course")).includes("MAG / IMU · 271°"));
+      await snap("mag");
+      await p.evaluate(()=>{boardHeading.at-=5000;updateField()});
+      assert(!(await p.isVisible("#course-needle")));
+      await p.evaluate(()=>{
+        rx("SYS_MAG:360");
+        if(boardHeading!==null) throw Error("invalid magnetic data");
+        rx("SYS_ACC:4.7|120|4.5|8.0|896.4|8.1|1.26|3");
+        rx("SYS_GPS:45.816123,25.678901");
+        rx("SYS_MAG:-1");
+      });
       assert.equal(await p.textContent("#sky-alt"), "896 m");
       assert(await p.isVisible("#course-needle"));
       assert(await p.evaluate(() => daylight({lat:0,lng:0},Date.UTC(2026,2,20,12)).startsWith("Sunset in ~6h")));
@@ -335,6 +347,24 @@ const server = http
       assert(await p.isVisible("#card-medical"));
       await p.fill("#settings-search", "");
       await p.click("#card-medical .settings-row");
+      assert(!await p.isVisible("#med-idle-row"));
+      await p.evaluate(()=>rx("SYS_MEDIDLE:0"));
+      await p.click("#med-idle");
+      assert(!await p.isChecked("#med-idle"));
+      assert(!await p.evaluate(()=>lines.includes("CMD_MEDIDLE:1")));
+      await p.click("#confirm-btn");
+      await p.waitForFunction(()=>lines.includes("CMD_MEDIDLE:1"));
+      await p.evaluate(()=>rx("SYS_MEDIDLE:1"));
+      assert(await p.isChecked("#med-idle"));
+      if (process.env.QA_SHOTS) {
+        await p.locator("#card-medical").evaluate(el => el.scrollIntoView({block:"center"}));
+        await p.waitForTimeout(3500);
+      }
+      await snap("medical");
+      await p.click("#med-idle");
+      await p.waitForFunction(()=>lines.includes("CMD_MEDIDLE:0"));
+      await p.evaluate(()=>rx("SYS_MEDIDLE:0"));
+      assert(!await p.isChecked("#med-idle"));
       await p.click("#card-medical .info-dot");
       assert(await p.isVisible("#field-info"));
       await p.keyboard.press("Escape");
@@ -354,6 +384,8 @@ const server = http
       assert(!(await p.isVisible("#card-sd")));
       assert(await p.isVisible("#area-list button"));
       await p.waitForTimeout(3000);
+      assert((await p.getAttribute("#atlas-europe a.atlas-link:first-of-type","href")).endsWith("GLYPH-Europe.zip"));
+      assert((await p.getAttribute("#atlas-europe a.atlas-link:last-of-type","href")).endsWith("GLYPH-Romania.zip"));
       await snap("files");
       await p.click("#area-list button");
       await p.waitForTimeout(1000);

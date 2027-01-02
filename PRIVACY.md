@@ -61,3 +61,5 @@ Notifications are created on your phone from what your GLYPH reports. No push se
 
 Questions or requests: [open an issue](https://github.com/Mqr1oo/GLYPH/issues) or write to
 glyph.system@gmail.com.
+
+Anyone nearby can read the medical card on e-paper during opt-in standby or after a controlled low-battery shutdown with saved details. The image may persist without power.

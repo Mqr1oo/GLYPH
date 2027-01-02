@@ -8,6 +8,18 @@ static uint32_t lastMag, lastSample;
 static int turnSign;
 static float reference;
 static String compassHint;
+static bool awaitNorth=false;
+// The mounting varies by board. Keep the fitted axes and the user reference.
+void compassLoad() {
+    float data[6];
+    if(prefs.getBytesLength("magCal")!=sizeof(data) ||
+       prefs.getBytes("magCal",data,sizeof(data))!=sizeof(data)) return;
+    for(float v:data) if(!isfinite(v)) return;
+    if(data[2]<6 || data[2]>70 || data[3]<6 || data[3]>70 ||
+       fabsf(data[4])!=1 || fabsf(data[5])>600) return;
+    midX=data[0];midY=data[1];radiusX=data[2];radiusY=data[3];
+    turnSign=(int)data[4];reference=data[5];aligned=true;
+}
 
 static bool compassLevel() {
     return imu_ok && fabsf(currentAz) > 9.1f && fabsf(currentAz) < 10.5f
@@ -43,7 +55,7 @@ static bool fitSweep() {
         if (i) turn += remainderf(a-previous,360);
         previous=a;
     }
-    if (sectors!=4095 || fabsf(turn)<325) return false;
+    if (__builtin_popcount(sectors)<10 || fabsf(turn)<315) return false;
     turnSign=turn>0 ? 1 : -1;
     return true;
 }
@@ -57,7 +69,13 @@ void compassService() {
         compassSampling=page;
         lastMag=0;
     }
-    if (!page) { collecting=false; return; }
+    static bool sentMag=false;
+    static uint32_t reported=0;
+    if (!page) {
+        if(sentMag) { if(deviceConnected) notifyPhone("SYS_MAG:-1"); sentMag=false; }
+        if(collecting || awaitNorth) { collecting=awaitNorth=false; turnSign=0; compassLoad(); }
+        return;
+    }
     if (compassSampling && now-lastSample>=180 && xSemaphoreTake(i2cMutex,pdMS_TO_TICKS(5))==pdTRUE) {
         lastSample=now;
         sensors_event_t ev{};
@@ -72,11 +90,21 @@ void compassService() {
             }
         }
     }
+    // Publish only fresh, calibrated readings while this page is open.
+    const bool ready=aligned && goodField();
+    if(deviceConnected && (now-reported>=800 || ready!=sentMag)) {
+        if(ready) {
+            const int heading=((int)lroundf(reference+turnSign*magneticAngle(magX,magY))%360+360)%360;
+            notifyPhone("SYS_MAG:"+String(heading));
+        } else if(sentMag) notifyPhone("SYS_MAG:-1");
+        sentMag=ready; reported=now;
+    }
     static uint32_t drawn=0;
     // Avoid re-inking an unchanged dial, especially when running low.
     static int previous=-999;
-    const int value=collecting ? (int)sampleCount : gpsCourseValid() ? (int)lroundf(currentHeading/3)
-        : aligned && goodField() ? 500+(int)lroundf(magneticAngle(magX,magY)/3) : -200;
+    const int value=collecting ? (int)sampleCount/15 :
+        aligned && goodField() ? 500+(int)lroundf(magneticAngle(magX,magY)/3)
+        : gpsCourseValid() ? (int)lroundf(currentHeading/3) : -200;
     if (now-drawn >= (batteryLow()?4500UL:1800UL) && (value!=previous || now-drawn>15000UL)) {
         previous=value; drawn=now; requestUIUpdate=true;
     }
@@ -87,14 +115,20 @@ void compassButtons(bool a,bool b,bool c) {
     if (a) {
         currentState=PAGE_MENU_MAIN;
         compassHint="";
+    } else if (awaitNorth && (b || c)) {
+        if(!goodField()) compassHint="Flat, unplug USB";
+        else if(c && (!gpsCourseValid() || courseError>12)) compassHint="Need GPS course";
+        else {
+            reference=(c?currentHeading:0.0f)-turnSign*magneticAngle(magX,magY);
+            float data[]={midX,midY,radiusX,radiusY,(float)turnSign,reference};
+            compassHint=prefs.putBytes("magCal",data,sizeof(data))==sizeof(data)?"Saved":"Session only";
+            aligned=true;awaitNorth=false;
+        }
     } else if (c && mag_ok && imu_ok) {
         collecting=true; aligned=false; turnSign=0; sampleIndex=sampleCount=0; compassHint="";
     } else if (b && collecting) {
-        if (fitSweep()) { collecting=false; compassHint=""; }
+        if (fitSweep()) { collecting=false; awaitNorth=true; compassHint=""; }
         else compassHint="Turn slowly again";
-    } else if (b && goodField() && gpsCourseValid() && courseError<=12) {
-        reference=currentHeading-turnSign*magneticAngle(magX,magY);
-        aligned=true; compassHint="";
     }
     requestUIUpdate=true; fullRefreshNeeded=false;
 }
@@ -104,10 +138,10 @@ void renderCompass() {
     const int w=display.width()-30;
     display.drawLine(w,20,w,GLASS_H,GxEPD_BLACK);
     drawSidebarBtn(w+15,39,"A","BACK");
-    if (mag_ok && imu_ok) drawSidebarBtn(w+15,74,"C","CAL");
-    if (collecting || turnSign) drawSidebarBtn(w+15,108,"B",collecting?"DONE":"SYNC");
-    const bool gps=gpsCourseValid(), stationary=liveGnssFix() ? currentSpeed<2.5f : true;
-    const bool magnetic=aligned && stationary && goodField() && !gps;
+    if (mag_ok && imu_ok) drawSidebarBtn(w+15,74,"C",awaitNorth?"GPS":"CAL");
+    if (collecting || awaitNorth) drawSidebarBtn(w+15,108,"B",collecting?"DONE":"N");
+    const bool magnetic=aligned && goodField();
+    const bool gps=!magnetic && !awaitNorth && gpsCourseValid();
     const bool valid=!collecting && (gps || magnetic);
     const float deg=gps ? currentHeading : magnetic ? reference+turnSign*magneticAngle(magX,magY) : 0;
     const int bearing=((int)lroundf(deg)%360+360)%360;
@@ -133,7 +167,7 @@ void renderCompass() {
         u8g2Fonts.print(s);
     };
     u8g2Fonts.setFont(u8g2_font_helvB08_tf);
-    label(38,collecting?"CALIBRATE":gps?"GPS COURSE":magnetic?"MAG / GPS":"DIRECTION");
+    label(38,collecting?"CALIBRATE":gps?"GPS COURSE":magnetic?"MAG / IMU":awaitNorth?"ALIGN":"DIRECTION");
     u8g2Fonts.setFont(u8g2_font_helvB14_tf);
     static const char *card[]={"N","NE","E","SE","S","SW","W","NW"};
     label(64,collecting?String(sampleCount):valid?String(bearing)+"° "+card[((bearing+22)/45)%8]:String("--"));
@@ -142,11 +176,12 @@ void renderCompass() {
         label(84,compassLevel()?"Flat, clockwise":"Flat, unplug USB");
         label(98,compassHint.length()?compassHint:String("360 deg, then B"));
     } else if(turnSign && !aligned) {
-        label(84,"Walk straight");
-        label(98,goodField() && gps && courseError<=12?"Top forward: B":"Flat, await GPS");
+        label(84,"Top to north: B");
+        label(98,compassHint.length()?compassHint:String("OR walk fwd: C"));
     } else {
         label(84,gps ? String(currentSpeed,1)+" km/h" : magnetic ? String("Top edge") : liveGnssFix()?String("Walk straight"):String("No GPS fix"));
-        label(98,gps ? "Error ~"+String(courseError,0)+" deg" : aligned ? "Flat, no magnets" : mag_ok && imu_ok ? "C: calibrate" : "GPS only");
+        label(98,!mag_ok?"No LIS3MDL":!imu_ok?"No IMU":!aligned?"C: calibrate":
+            !magnetic?(batteryCharging()?"Unplug USB":"Flat, no magnets"):compassHint.length()?compassHint:String("Calibrated"));
     }
     label(114,liveGnssFix()?String(lastSIV)+" SAT  ~"+String(lastAccuracy,0)+"m":String("GPS --"));
 }

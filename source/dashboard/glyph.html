@@ -72,7 +72,7 @@
       <div id="field-course" class="hidden"></div>
       <div id="field-age">Connect GLYPH for GPS readings</div>
         </div>
-        <button id="course-dial" aria-label="GPS course and accuracy" onclick="showNavigation()">
+        <button id="course-dial" aria-label="GLYPH compass and GPS course" onclick="showNavigation()">
           <svg viewBox="0 0 100 100" aria-hidden="true">
             <circle cx="50" cy="50" r="44" stroke="currentColor" fill="none" stroke-width="5" stroke-dasharray="1.2 4.56"/>
             <text x="50" y="23">N</text><text x="81" y="54">E</text><text x="50" y="85">S</text><text x="19" y="54">W</text>
@@ -421,6 +421,18 @@
       <button onclick="markBase()" id="file-base"><svg viewBox="0 0 24 24"><path d="M5 22V3h14l-3 5 3 5H5"/></svg>Set base</button>
     </div>
     <div class="files-view hidden" data-view="maps">
+    <section class="group" id="atlas-europe">
+      <div class="group-head"><span>GLYPH · microSD</span></div>
+      <a class="atlas-link" href="https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Europe.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+        <span>Europe · maps<small>ZIP · 185 MB · extract to card</small></span>
+      </a>
+      <a class="atlas-link" href="https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Romania.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+        <span>Romania · streets<small>ZIP · 79 MB · extract to card</small></span>
+      </a>
+      <small>GEBCO 2025 · Natural Earth · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></small>
+    </section>
     <section id="saved-maps" class="group hidden">
       <div class="group-head">Saved areas</div>
       <div class="card" id="area-list"></div>
@@ -623,6 +635,11 @@
           <span><span id="med-title">Fill it in</span><span class="sub" id="med-summary">shown on GLYPH when the battery runs out</span></span>
         </button>
       </div>
+      <div class="card rows hidden" id="med-idle-row">
+        <label class="row switch-row"><span>Show in standby<small>Visible to anyone</small></span>
+          <span class="switch"><input type="checkbox" id="med-idle" onchange="changeMedIdle(this)"><span></span></span>
+        </label>
+      </div>
       <div class="card hidden" id="med-open">
         <div class="field med-field"><label for="med-0">Name</label><input type="text" id="med-0" class="text-input" maxlength="24" autocomplete="off"></div>
         <div class="field med-field"><label for="med-1">Blood type</label><input type="text" id="med-1" class="text-input" maxlength="8" placeholder="A+" autocomplete="off"></div>
@@ -631,7 +648,7 @@
         <div class="field med-field"><label for="med-4">Call in an emergency</label><input type="text" id="med-4" class="text-input" maxlength="32" placeholder="Name and phone number" autocomplete="off"></div>
         <div class="field"><div class="med-actions"><button class="btn" onclick="openMedical(false)">Close</button><button class="btn primary" id="btn-med-save" onclick="saveMedical()">Save on GLYPH</button></div></div>
       </div>
-      <div class="group-foot hidden" id="med-foot">When the battery runs out, GLYPH shows this card, and it stays on the screen with no power. Anyone who finds GLYPH can read it. It is kept only on GLYPH and never goes out by radio.</div>
+      <div class="group-foot hidden" id="med-foot">At a controlled low-battery shutdown GLYPH shows the saved card automatically. Standby display is optional. Unplugging the battery cannot refresh e-paper. Anyone who finds GLYPH can read it. It is kept only on GLYPH and never goes out by radio.</div>
     </section>
 
     <section class="group needs-link" id="card-shortcuts">

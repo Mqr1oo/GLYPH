@@ -47,7 +47,7 @@
 // aplicatia compara acest numar cu cel de pe site ca sa spuna daca aparatul a
 // ramas in urma. Doua compilari diferite sub acelasi numar inseamna ca ti se
 // spune "up to date" cand nu esti. flasher/publish.py refuza sa publice asa.
-const String OS_VERSION = "02.01.27.3";
+const String OS_VERSION = "02.01.27.4";
 
 #define PIN_BAT_ADC        1   
 #define BTN_PIN            0   
@@ -115,7 +115,7 @@ RTC_DATA_ATTR SystemState currentState = PAGE_INIT_LANG;
 bool requestUIUpdate = false; 
 bool fullRefreshNeeded = true; 
 unsigned long lastFullRefreshTime = 0; 
-RTC_DATA_ATTR int mapZoomLevel = 1; 
+RTC_DATA_ATTR int mapZoomLevel = ZOOM_HILLS;
 bool simActive = false;
 
 String currentKmlOverlay = ""; 
@@ -160,6 +160,7 @@ float kmlCacheMinLat = 90, kmlCacheMaxLat = -90, kmlCacheMinLon = 180, kmlCacheM
 float kmlCacheDistance = 0.0;
 bool kmlCacheValid = false;
 bool returningRoute = false, routeBreaks = false;
+bool standbyMedical = false, medicalPrompt=false;
 bool autoReserve = false, showLastFix = false, climateLog = false;
 bool reserveLatched = false;
 volatile bool fieldTimeOk = false;
@@ -178,6 +179,9 @@ void tripButtons(bool a,bool b,bool c);
 void tripAck(uint32_t counter,bool team);
 void tripRender();
 void tripReport();
+void renderPolitical(int zoom);
+bool drawAtlas(double lat,double lon,double scale,double cosL,int cx,int cy,int w,int h,int zoom);
+bool drawRoads(double lat,double lon,double scale,double cosL,int cx,int cy,int w,int h,int zoom);
 void tripMap(double lat,double lon,double scale,double cosLat,int cx,int cy,int w,int h);
 volatile bool tripDetect=false,tripImpactPending=false;
 bool tripAlert=false;
@@ -364,6 +368,7 @@ uint8_t gnssFixType = 0;
 RTC_DATA_ATTR float lastAccuracy = 0.0; 
 bool hasGpsFix = false;
 float courseError = 360;
+void compassLoad();
 void compassService();
 void renderCompass();
 void compassButtons(bool a, bool b, bool c);
@@ -582,6 +587,7 @@ void setup() {
     }
 
     prefs.begin("glyph_os", false); 
+    standbyMedical=prefs.getBool("medIdle",false);
     tripBegin();
     autoReserve = prefs.getBool("reserve",false);
     climateLog = prefs.getBool("climate",false);
@@ -589,6 +595,7 @@ void setup() {
     mtBegin();              // reads its settings, so after prefs.begin()
     groupBegin();
     safetyBegin();
+    compassLoad();
 
     if (qwiic_ok) {
         // The buttons: the GLYPH carrier board's PCF8574, or the Modulino.
@@ -615,7 +622,7 @@ void setup() {
             mag.setDataRate(LIS3MDL_DATARATE_10_HZ);
             mag.setOperationMode(LIS3MDL_POWERDOWNMODE);
         }
-        imu_ok = imu.begin_I2C();
+        imu_ok = imu.begin_I2C(0x6A) || imu.begin_I2C(0x6B);
         if (imu_ok) {
             // Only the accelerometer is used (motion and wake). The gyro
             // is off and 26 Hz is plenty to see the device picked up:

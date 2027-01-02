@@ -66,7 +66,33 @@ setInterval(() => { if (safePhase === 1 || safePhase === 2) renderSafety(); }, 1
 // ------------------------------------------------------------ medical card
 const medSaved = ['', '', '', '', ''];          // as GLYPH has them
 
+let medIdleTimer;
+function changeMedIdle(box) {
+    const on=box.checked;
+    box.checked=!on;
+    const set=async()=>{
+        if (!isConnected || !deviceCaps.has('med')) return;
+        box.disabled=true;
+        clearTimeout(medIdleTimer);
+        medIdleTimer=setTimeout(()=>{
+            box.disabled=false;
+            showToast('Check the standby setting on GLYPH','warning');
+        },5000);
+        if (!await sendCmd('CMD_MEDIDLE:'+Number(on))) {
+            clearTimeout(medIdleTimer); box.disabled=false;
+        }
+    };
+    if(on) showConfirm('Show medical card in standby?', 'Anyone nearby can read the saved card while GLYPH is asleep.',set,'Show card');
+    else set();
+}
 function medLine(val) {
+    if (/^SYS_MEDIDLE:[01]$/.test(val)) {
+        const box=document.getElementById('med-idle');
+        clearTimeout(medIdleTimer); box.disabled=false;
+        box.checked=val.endsWith(':1');
+        document.getElementById('med-idle-row').classList.remove('hidden');
+        return true;
+    }
     if (val.startsWith('SYS_MED:')) {
         const f = +val[8], input = document.getElementById('med-' + f);
         medSaved[f] = val.substring(10);
@@ -77,7 +103,7 @@ function medLine(val) {
 }
 
 function medSummary() {
-    const filled = medSaved.slice(1).some(Boolean);
+    const filled = medSaved.some(Boolean);
     document.getElementById('med-title').textContent = filled ? (medSaved[0] || 'Medical card') + (medSaved[1] ? ' · ' + medSaved[1] : '') : 'Fill it in';
     document.getElementById('med-summary').textContent = filled ? 'saved on GLYPH, tap to change it' : 'shown on GLYPH when the battery runs out';
 }

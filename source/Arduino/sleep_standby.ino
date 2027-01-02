@@ -225,7 +225,11 @@ void evaluateSleep() {
         // a STANDBY box. Any button brings the same page back.
         const bool keepPage = (currentState == PAGE_READER);
         currentState = STANDBY_MODE;
-        if (!keepPage) {
+        if (standbyMedical && medicalFilled()) {
+            display.setRotation(currentScreenRotation);
+            renderMedical();
+            display.update();
+        } else if (!keepPage) {
             display.setRotation(currentScreenRotation); 
             display.fillScreen(GxEPD_WHITE);
             display.update(); 

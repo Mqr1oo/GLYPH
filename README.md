@@ -11,7 +11,7 @@ GLYPH units talk to each other over LoRa radio, and the phone app turns yours in
 
 <p>
   <a href="https://github.com/Mqr1oo/GLYPH/releases/latest"><img src="https://img.shields.io/github/v/release/Mqr1oo/GLYPH?sort=semver&style=for-the-badge&label=App&color=0A84FF" alt="Latest release"/></a>
-  <img src="https://img.shields.io/badge/Firmware-02.01.27.3-30D158?style=for-the-badge" alt="Firmware 02.01.27.3"/>
+  <img src="https://img.shields.io/badge/Firmware-02.01.27.4-30D158?style=for-the-badge" alt="Firmware 02.01.27.4"/>
   <img src="https://img.shields.io/badge/Android-7%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android"/>
   <img src="https://img.shields.io/badge/ESP32--S3-LoRa_SX1262-E7352C?style=for-the-badge&logo=espressif&logoColor=white" alt="ESP32-S3 with LoRa"/>
   <img src="https://img.shields.io/badge/Assembly-No_soldering-FF9F0A?style=for-the-badge" alt="No soldering"/>
@@ -29,7 +29,7 @@ GLYPH units talk to each other over LoRa radio, and the phone app turns yours in
 </div>
 
 **Meshtastic** | [Current firmware](https://mqr1oo.github.io/GLYPH_/flasher/) and [compatibility guide](source/README.md#meshtastic-compatibility).
-Use Android 1.3.2. Open it online once and relaunch after the update downloads. Confirm firmware **02.01.27.3** before installing via USB. No activation is needed on the current version.
+Use Android 1.3.2. Open it online once and relaunch after the update downloads. Confirm firmware **02.01.27.4** before installing via USB. No activation is needed on the current version.
 
 ---
 
@@ -206,7 +206,13 @@ tuned for Bambu Lab printers with an AMS. Pick 868 MHz in Europe and 915 MHz in 
 
 ---
 
-## Field tools · 02.01.27.3
+## Offline maps on e-paper
+
+Download [Europe](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Europe.zip) and [Romania streets](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Romania.zip). Merge both GLYPH folders at the FAT32 card root with 1 GB free. Press B in Map for 200M and 1KM streets without names, 5KM and 20KM main roads and relief, or EUROPE, POLITICAL and CITIES. W and H mark reported water points and huts. Access and water quality are unverified. GEBCO 2025 via GMT, Natural Earth and [(c) OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0 for OSM data.
+
+In Compass press C, rotate flat clockwise once, press B, then point the top to known north and press B. In Settings > Safety > Medical card enable Show in standby to leave your details visible while idle.
+
+## Field tools · 02.01.27.4
 
 Open Field on GLYPH for the pre-trip check, team test, local fall prompt, ACK pin, return margin and saved waypoints. [Device settings](docs/images/app/device.png) · [Recipient menu](docs/images/app/picker.png)
 

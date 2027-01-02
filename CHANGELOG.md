@@ -1,5 +1,13 @@
 # What's new in GLYPH
 
+## Firmware 02.01.27.4 and Android 1.3.2 update
+
+### Offline maps on e-paper
+
+Download [Europe](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Europe.zip) and [Romania streets](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Romania.zip). Merge both GLYPH folders at the FAT32 card root with 1 GB free. Press B in Map for 200M and 1KM streets without names, 5KM and 20KM main roads and relief, or EUROPE, POLITICAL and CITIES. W and H mark reported water points and huts. Access and water quality are unverified. GEBCO 2025 via GMT, Natural Earth and [(c) OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0 for OSM data.
+
+In Compass press C, rotate flat clockwise once, press B, then point the top to known north and press B. In Settings > Safety > Medical card enable Show in standby to leave your details visible while idle.
+
 ## Firmware 02.01.27.3 and Android 1.3.2 update
 
 - Field menu with offline departure checks, a manual team test, ACK position, return warning, local fall prompt and three waypoint slots.

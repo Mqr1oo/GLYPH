@@ -15,7 +15,7 @@ static const char *const MED_KEYS[MED_FIELDS] = { "med0", "med1", "med2", "med3"
 static String medField(int f) { return prefs.getString(MED_KEYS[f], ""); }
 
 bool medicalFilled() {
-    for (int f = MED_BLOOD; f < MED_FIELDS; f++) if (medField(f).length()) return true;
+    for (int f = MED_NAME; f < MED_FIELDS; f++) if (medField(f).length()) return true;
     return false;
 }
 
@@ -24,14 +24,23 @@ static void sendMedical() {
         notifyPhone("SYS_MED:" + String(f) + ":" + medField(f));
         delay(BLE_NOTIFY_GAP_MS);
     }
+    notifyPhone(String("SYS_MEDIDLE:")+(standbyMedical?"1":"0"));
+    delay(BLE_NOTIFY_GAP_MS);
     notifyPhone("SYS_MED_END");
 }
 
 // True when the line was one.
 bool handleMedicalCommand(const String &cmd) {
+    if (cmd=="CMD_MEDIDLE:1" || cmd=="CMD_MEDIDLE:0") {
+        const bool on=cmd.endsWith(":1");
+        if(prefs.putBool("medIdle",on)) standbyMedical=on;
+        notifyPhone(String("SYS_MEDIDLE:")+(standbyMedical?"1":"0"));
+        return true;
+    }
     if (cmd == "CMD_MED?") { sendMedical(); return true; }
     if (cmd == "CMD_MEDSHOW") {
         if (inSetupPage()) return true;
+        medicalPrompt=false;
         currentState = PAGE_MEDICAL;
         fullRefreshNeeded = true;
         requestUIUpdate = true;
@@ -76,6 +85,21 @@ static int medBlock(const char *label, const String &value, int y, int maxLines)
 void renderMedical() {
     const int w = display.width();
     display.fillScreen(GxEPD_WHITE);
+    if(currentState==PAGE_MEDICAL && medicalPrompt && !battEmptyOnScreen) {
+        u8g2Fonts.setForegroundColor(GxEPD_BLACK);
+        u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
+        u8g2Fonts.setFont(u8g2_font_helvB10_tf);
+        u8g2Fonts.setCursor(8,24);
+        u8g2Fonts.print(standbyMedical?"Hide card in standby?":"Show card in standby?");
+        u8g2Fonts.setFont(u8g2_font_6x12_tf);
+        u8g2Fonts.setCursor(8,50);
+        u8g2Fonts.print("Anyone can read the card.");
+        u8g2Fonts.setCursor(8,72);
+        u8g2Fonts.print("Low battery: always shown.");
+        u8g2Fonts.setCursor(8,105);
+        u8g2Fonts.print("A: Cancel    B: Confirm");
+        return;
+    }
     display.fillRect(0, 0, w, 28, GxEPD_BLACK);
     display.fillRect(12, 5, 6, 18, GxEPD_WHITE);        // the cross
     display.fillRect(6, 11, 18, 6, GxEPD_WHITE);
