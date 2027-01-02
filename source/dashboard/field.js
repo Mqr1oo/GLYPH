@@ -821,7 +821,7 @@ function returnBudget(elapsed) {
 const situations=['Ajutor / Help','Ratacit / Lost','Ranire / Injury','Blocat / Stranded','Incendiu / Fire','Inundatie / Flood'];
 let helpTarget='', drillStep=0;
 function closeExercises() {
-    fieldEl('drill').close(); fieldEl('help-sheet').close();fieldEl('kit').close();fieldEl('political-view').close();fieldEl('en-guides').close();
+    fieldEl('drill').close(); fieldEl('help-sheet').close();fieldEl('kit').close();fieldEl('en-guides').close();
 }
 function openHelpDraft() {
     fieldEl('rescue').close();

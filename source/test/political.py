@@ -1,11 +1,11 @@
-"""Match every embedded row and label against the app's map."""
+"""Match every embedded row and label against the original map."""
 from pathlib import Path
 import struct
 import re
 
 header = Path("Arduino/glyph_political.h").read_text()
 for i in range(2):
-    raw = Path(f"dashboard/political{i}.glp").read_bytes()
+    raw = Path(f"test/atlas/political{i}.glp").read_bytes()
     text = header.split(f"political{i}[] = {{")[1].split("};")[0]
     buf = bytes(map(int, re.findall(r"[0-9]+", text)))
     assert buf[:12] == raw[:12]

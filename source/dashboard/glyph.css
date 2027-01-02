@@ -1314,11 +1314,6 @@ body:has(#tab-comms.active) #sec-badge{display:none}
 #kit button:disabled{opacity:.6}
 #guard-list small{line-height:1.55}
 
-#political-open{position:absolute;z-index:500;right:68px;top:12px;border:1px solid #4168bb;background:#153469;color:#eff5ff;height:44px;padding:0 12px;border-radius:14px;font-weight:600}
-#political-view nav{display:flex;gap:4px;margin-bottom:12px}
-#political-view nav button{padding:9px 3px;font-size:13px;margin:0}
-#political-view nav [aria-pressed=true]{background:#2959da;color:white}
-#borders{display:block;width:100%;height:min(38vh,330px);touch-action:none;border-radius:12px;background:#102040}
 #en-library a,#en-topics a{display:block;color:#a6c4ff;padding:12px 4px}
 #en-topics details{border-bottom:1px solid var(--line)}
 #en-topics summary{cursor:pointer;padding:14px 0;font-weight:600}

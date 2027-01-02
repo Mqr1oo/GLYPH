@@ -7,10 +7,10 @@
     "app_sha256  checked by the device before it switches to a downloaded image",
     "built       publication date, YYYY-MM-DD"
   ],
-  "version": "02.01.27.7",
+  "version": "02.01.27.8",
   "size": 4194304,
-  "app_size": 1875440,
-  "app_sha256": "ba4fdb22e80a261716ec4e51e29ba0b5883a21f86b2d38d9824bfa398bac33b0",
+  "app_size": 1875280,
+  "app_sha256": "f39a9e70469635ec0ce866de9133ab1c700b5723f9ea18a1a34259b0c5588c54",
   "built": "2027-01-02",
-  "notes": "Political map in main menu, built-in Europe and Romania preview without GPS or SD, expanded book list."
+  "notes": "E-paper political map fix. The header now draws before the borders, labels and location marker."
 }

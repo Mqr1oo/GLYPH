@@ -1,5 +1,9 @@
 # What's new in GLYPH
 
+## Firmware 02.01.27.8 and Android 1.3.2 update
+
+Fixed the blank political map on e-paper. The header now draws first. Use the Political item directly after Map on GLYPH. The phone retains the offline English guide library and SD downloads.
+
 ## Firmware 02.01.27.7 and Android 1.3.2 update
 
 ### Political map and English guides

@@ -24,6 +24,11 @@ void renderPolitical(int zoom) {
     mapHadFix=live || simActive;
     if(live){mapDrawnLat=lat;mapDrawnLon=lon;}
     mapDrawnAt=millis();mapDrawnScale=sy;
+    // The standard header clears the entire display. Draw it before any pixels.
+    String title=level==0?"EUROPE":level==1?"POLITICAL":"CITIES";
+    if(!fix && level) title=centered?"KML MAP":"PREVIEW RO";
+    else if(isRecording) title+=" REC";
+    drawHeader(title,false);
     const bool busy=fileTransferBusy() || uploadBusy() || wifiOtaBusy();
     bool ok=false;
     const uint8_t *rom=level==0?political0:level==1?political1:nullptr;
@@ -106,10 +111,6 @@ void renderPolitical(int zoom) {
         display.drawCircle(ux,uy,4,GxEPD_BLACK);
         display.fillCircle(ux,uy,2,GxEPD_BLACK);
     }
-    String title=level==0?"EUROPE":level==1?"POLITICAL":"CITIES";
-    if(isRecording) title+=" REC";
-    else if(!fix && level) title+=centered?" KML":" PREVIEW";
-    drawHeader(title,false);
     display.drawLine(w,20,w,GLASS_H,GxEPD_BLACK);
     drawSidebarBtn(w+15,37,"A","EXT");
     drawSidebarBtn(w+15,72,"C","KML");

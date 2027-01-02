@@ -93,18 +93,8 @@ const server = http
       assert(
         await p.evaluate(async () => (await loadPlaces()).rows.length > 100000),
       );
-      await p.evaluate(()=>switchTab("tab-map"));
-      await snap("atlasbutton");
-      await p.click("#political-open");
-      await p.waitForFunction(()=>fieldEl("border-note").textContent.includes("Romania"));
-      await snap("political");
-      await p.evaluate(async()=>{
-        if(!politicalCache[1].labels.some(l=>l[3]==="ROMANIA"))throw Error("no Romania");
-        for(const level of [0,2]) {
-          await politicalLevel(level);
-          if(!politicalCache[level])throw Error("missing map level");
-        }
-        fieldEl("political-view").close();
+      assert.equal(await p.locator("#political-open").count(),0);
+      await p.evaluate(()=>{
         switchTab("tab-files");setFilesView("books");
       });
       await p.click("#en-library button");
