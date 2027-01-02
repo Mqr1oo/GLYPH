@@ -1,5 +1,14 @@
 # What's new in GLYPH
 
+## Firmware 02.01.27.11 and Android 1.3.2 update
+
+- Home offers guides, maps and saved tracks while disconnected. Simplified messages, files, maps and settings. Medical ID is first in Safety.
+- Rescue uses four icons and a fixed button legend. Medical ID uses one layout across the passport, standby and controlled shutdown, with location visibility controlled separately.
+- Changed medical fields are read back before the app confirms a save. Team and power settings wait for device status.
+- Wi-Fi checks both release hosts, prefers a version-specific file and leaves the device downloading during a pause in Bluetooth progress reports. New firmware distinguishes Wi-Fi stalls from network join failures.
+
+[Disconnected Home](docs/images/app/home.png) · [Medical form](docs/images/app/medical-form.png) · [Rescue](docs/images/rescue.png)
+
 ## Firmware 02.01.27.10 and Android 1.3.2 update
 
 ### Rescue on GLYPH

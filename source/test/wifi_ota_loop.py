@@ -25,7 +25,7 @@ struct String {
     bool operator!=(String x){return strcmp(value,x.value)!=0;}
 };
 String operator+(String a,String b){strncat(a.value,b.value,99-a.length());return a;}
-enum {WOTA_IDLE,WOTA_CONNECTING,WOTA_DOWNLOADING,WL_CONNECTED,BLE_NOTIFY_GAP_MS};
+enum {WOTA_IDLE,WOTA_CONNECTING,WOTA_DOWNLOADING,WL_CONNECTED,WL_NO_SSID_AVAIL,WL_CONNECT_FAILED,BLE_NOTIFY_GAP_MS};
 int wotaState=WOTA_DOWNLOADING,wotaLastPct=-1,wotaSha=0;
 size_t wotaGot=0,wotaTotal=100000;
 unsigned wotaStarted=0;
@@ -37,7 +37,8 @@ bool uploadBusy(){return false;}
 bool fileTransferBusy(){return false;}
 bool batteryLow(){return low;}
 bool batteryCharging(){return false;}
-int millis(){return 10;}
+unsigned wotaLastReport=0,wotaLastData=0,now=10;
+unsigned millis(){return now;}
 void pingActivity(){}
 void delay(int){}
 void wotaBeginDownload(){}
@@ -53,7 +54,7 @@ String wotaShaHex(){return "expected";}
 void mbedtls_sha256_update(int*,uint8_t*,size_t){}
 struct Wifi {int status(){return WL_CONNECTED;}} WiFi;
 struct WiFiClient {
-    size_t available(){return connected?50000:0;}
+    size_t available(){return connected && now<45000?50000:0;}
     int readBytes(uint8_t*,size_t n){assert(n<=4096);return n;}
 } streamMock;
 struct HTTP {
@@ -82,7 +83,10 @@ int main(){
     low=false; connected=false; wotaState=WOTA_DOWNLOADING;
     serviceWifiOta();
     assert(!strcmp(whyFailed,"CONNECTION LOST"));
-    connected=true; wotaExpectSha="wrong"; wotaState=WOTA_DOWNLOADING; wotaGot=0;
+    connected=true; wotaState=WOTA_DOWNLOADING; now=46000;
+    serviceWifiOta();
+    assert(!strcmp(whyFailed,"WIFI STALLED") && !ESP.resets);
+    now=10; wotaExpectSha="wrong"; wotaState=WOTA_DOWNLOADING; wotaGot=0;
     for(int i=0;i<20;i++)serviceWifiOta();
     assert(!ESP.resets && strstr(whyFailed,"DOES NOT MATCH"));
     wotaState=WOTA_DOWNLOADING; wotaGot=0; wotaExpectSha="expected"; wotaLastPct=-1;

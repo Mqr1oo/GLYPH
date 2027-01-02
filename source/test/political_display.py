@@ -40,6 +40,9 @@ def render(level, fix, card):
             g.line(p, c)
         if op == "pixel":
             g.point(p, c)
+        if op in ("round","outline"):
+            x,y,w,h,r = p
+            g.rounded_rectangle((x,y,x+w-1,y+h-1),radius=r,outline=c,fill=c if op=="round" else None)
         if op == "box":
             x, y, w, h = p
             g.rectangle((x, y, x+w-1, y+h-1), c)
@@ -56,10 +59,10 @@ def render(level, fix, card):
     if level == 8:
         assert ("Brasov" if card else "Insert microSD") in cmds
     if 2 <= level <= 5:
-        assert {2:"Medical Passport",3:"LAST SEEN",4:"APPELER",5:"PUBLIC LoRa"}[level] in cmds
+        assert {2:"Medical ID",3:"LAST SEEN",4:"APPELER",5:"PUBLIC LoRa"}[level] in cmds
         return im.tobytes()
     if level == 1:
-        assert "STANDBY" in cmds and "CALL   Emergency contact" in cmds
+        assert "STANDBY" in cmds and "Emergency contact" in cmds
         assert ("45.66000,25.60000" in cmds) == bool(fix)
         assert ("14:36Z UTC" in cmds) == bool(fix)
         assert ("ALT 852m" in cmds) == bool(fix)
@@ -69,7 +72,7 @@ def render(level, fix, card):
         for line in cmds.splitlines():
             if line.startswith("text "):
                 _, x, y, _, font, content = line.split(" ", 5)
-                assert int(x)+len(content)*(5 if font == "1" else 6) <= 250
+                assert int(x)+len(content)*(5 if font == "1" else 6) <= 250, line
                 assert int(y) <= 121
         return im.tobytes()
     if level == 0:
@@ -107,7 +110,7 @@ with tempfile.TemporaryDirectory() as work:
         viewed = subprocess.check_output([str(exe),"4","1","1"], cwd=d, text=True,
                                          env=dict(os.environ, PASSPORT_LANG=str(lang)))
         assert "Emergency contact +1 202 555 0142" in viewed
-        assert "52 46 0 2 Emergency contact" in viewed
+        assert "50 40 0 2 Emergency contact" in viewed
     for screen in range(2, 6):
         render(screen, 1, 1)
     render(1, 1, 1)

@@ -63,14 +63,14 @@
 <div class="content">
 
   <!-- ---------------- STATUS ---------------- -->
-  <div id="tab-status" class="tab-pane active">
+  <div id="tab-status" class="tab-pane active without-device">
 
     <div class="field-hero">
-      <div class="field-line"><span id="field-state">GLYPH · OFFLINE</span><button onclick="document.getElementById('btn-connect').click()" id="field-connect">Connect</button></div>
+      <div class="field-line"><span id="field-state">Bluetooth</span><button onclick="document.getElementById('btn-connect').click()" id="field-connect">Connect</button></div>
       <div class="fix-row">
-        <div><h1 id="field-fix">Find your position</h1>
+        <div><h1 id="field-fix">Connect your GLYPH</h1>
       <div id="field-course" class="hidden"></div>
-      <div id="field-age">Connect GLYPH for GPS readings</div>
+      <div id="field-age">Use GPS and radio without mobile data.</div>
         </div>
         <button id="course-dial" aria-label="GLYPH compass and GPS course" onclick="showNavigation()">
           <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -84,7 +84,7 @@
       <div class="field-line shortcuts">
         <button id="btn-copy-pos" onclick="copyPosition()" disabled>Copy GPS</button>
         <button onclick="markBase()" id="mark-base" disabled>Set base</button>
-        <button onclick="switchTab('tab-map')">Open map ↗</button>
+        <button onclick="switchTab('tab-map')">Map ↗</button>
       </div>
       <span hidden id="val-gps"></span>
     </div>
@@ -99,6 +99,23 @@
       <button onclick="clearBase()" class="link-btn">Clear</button>
       <b id="base-vector"></b><small id="base-note"></small>
     </div>
+    <section class="offline-tools" aria-label="On this phone">
+      <h2>On this phone</h2>
+      <div class="card">
+        <button class="action" onclick="openGuides()">
+          <span class="sq red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+          <span>First aid guides<small class="sub">Available offline</small></span>
+        </button>
+        <button class="action" onclick="switchTab('tab-files'); setFilesView('maps')">
+          <span class="sq blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg></span>
+          <span>Offline maps<small class="sub">Save an area or view downloads</small></span>
+        </button>
+        <button class="action" onclick="switchTab('tab-files'); setFilesView('phone')">
+          <span class="sq blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M8 5h9a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h9"/></svg></span>
+          <span>Recorded tracks<small class="sub">Review or retrace a route</small></span>
+        </button>
+      </div>
+    </section>
     <section class="group needs-link hidden" id="card-safety">
       <div class="group-head"><span>Safety timer · Auto SOS</span></div>
       <div class="card field-card">
@@ -162,8 +179,8 @@
       <div class="group-foot">Everyone GLYPH hears on Meshtastic. Tap a name to write in private. A hollow dot has not shared a place.</div>
     </section>
 
-    <section class="group">
-      <div class="group-head"><span>Device</span></div>
+    <details class="device-info">
+      <summary>Device details</summary>
       <div class="card rows">
         <div class="row">
           <span class="row-label"><i class="sq red"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg></i>Recording</span>
@@ -182,7 +199,7 @@
           <span class="row-value muted" id="val-sd">--</span>
         </div>
       </div>
-    </section>
+    </details>
 
   </div>
 
@@ -422,7 +439,7 @@
     </div>
     <div class="files-view hidden" data-view="maps">
     <section class="group" id="atlas-europe">
-      <div class="group-head"><span>GLYPH · microSD</span></div>
+      <div class="group-head"><span>Maps for GLYPH</span></div>
       <a class="atlas-link" href="https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Europe.zip">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
         <span>Europe · maps<small>ZIP · 185 MB · extract to card</small></span>
@@ -611,6 +628,34 @@
       <div class="group-foot">Your place: off, only your team knows it. Internet: a Meshtastic node with internet near you can carry your public messages, and a public SOS, to people far away. Team and private messages never go that way.</div>
     </section>
 
+    <section class="group needs-link hidden" id="card-medical">
+      <div class="group-head"><span>Medical card</span></div>
+      <div class="card action-list" id="med-closed">
+        <button class="action" onclick="openMedical(true)">
+          <span class="ico sq red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+          <span><span id="med-title">Create medical ID</span><span class="sub" id="med-summary">Visible at low-battery shutdown</span></span>
+        </button>
+      </div>
+      <div class="card rows hidden" id="med-idle-row">
+        <label class="row switch-row"><span>Show in standby<small>Anyone can read the card</small></span>
+          <span class="switch"><input type="checkbox" id="med-idle" onchange="changeMedIdle(this)"><span></span></span>
+        </label>
+        <label id="med-gps-row" class="row switch-row hidden"><span>Include last GPS<small>Location and time in standby</small></span>
+          <span class="switch"><input type="checkbox" id="med-gps" onchange="changeMedIdle(this)"><span></span></span>
+        </label>
+      </div>
+      <div class="card hidden" id="med-open">
+        <p class="med-notice">Visible on GLYPH at low-battery shutdown</p>
+        <div class="field med-field"><label for="med-0">Name</label><input type="text" id="med-0" class="text-input" maxlength="24" autocomplete="off"></div>
+        <div class="field med-field"><label for="med-1">Blood type</label><input type="text" id="med-1" class="text-input" maxlength="8" placeholder="Optional" autocomplete="off"></div>
+        <div class="field med-field"><label for="med-2">Allergies</label><input type="text" id="med-2" class="text-input" maxlength="76" placeholder="List known allergies" autocomplete="off"></div>
+        <div class="field med-field"><label for="med-3">Conditions and medicines</label><input type="text" id="med-3" class="text-input" maxlength="76" autocomplete="off"></div>
+        <div class="field med-field"><label for="med-4">Call in an emergency</label><input type="text" id="med-4" class="text-input" maxlength="32" placeholder="Name and phone number" autocomplete="off"></div>
+        <div class="field"><div class="med-actions"><button class="btn" onclick="openMedical(false)">Cancel</button><button class="btn primary" id="btn-med-save" onclick="saveMedical()">Save on GLYPH</button></div></div>
+      </div>
+      <div class="group-foot hidden" id="med-foot">At a controlled low-battery shutdown GLYPH shows the saved card automatically. Standby display is optional. Unplugging the battery cannot refresh e-paper. Anyone who finds GLYPH can read it. It is kept only on GLYPH and never goes out by radio.</div>
+    </section>
+
     <section class="group" id="card-kit">
       <div class="group-head"><span>Expedition</span></div>
       <button class="kit-open" id="rescue-guide" onclick="openRescueGuide()"><span>Rescue on GLYPH<small>Offline button guide · 4 tools</small></span><b aria-hidden="true">&rsaquo;</b></button>
@@ -641,33 +686,6 @@
         </label>
       </div>
     </section>
-    <section class="group needs-link hidden" id="card-medical">
-      <div class="group-head"><span>Medical card</span></div>
-      <div class="card action-list" id="med-closed">
-        <button class="action" onclick="openMedical(true)">
-          <span class="ico sq red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
-          <span><span id="med-title">Fill it in</span><span class="sub" id="med-summary">shown on GLYPH when the battery runs out</span></span>
-        </button>
-      </div>
-      <div class="card rows hidden" id="med-idle-row">
-        <label class="row switch-row"><span>Show in standby<small>Visible to anyone</small></span>
-          <span class="switch"><input type="checkbox" id="med-idle" onchange="changeMedIdle(this)"><span></span></span>
-        </label>
-        <label id="med-gps-row" class="row switch-row hidden"><span>Include last GPS<small>Coordinates · UTC · altitude if available</small></span>
-          <span class="switch"><input type="checkbox" id="med-gps" onchange="changeMedIdle(this)"><span></span></span>
-        </label>
-      </div>
-      <div class="card hidden" id="med-open">
-        <div class="field med-field"><label for="med-0">Name</label><input type="text" id="med-0" class="text-input" maxlength="24" autocomplete="off"></div>
-        <div class="field med-field"><label for="med-1">Blood type</label><input type="text" id="med-1" class="text-input" maxlength="8" placeholder="A+" autocomplete="off"></div>
-        <div class="field med-field"><label for="med-2">Allergies</label><input type="text" id="med-2" class="text-input" maxlength="76" placeholder="Penicillin" autocomplete="off"></div>
-        <div class="field med-field"><label for="med-3">Conditions and medicines</label><input type="text" id="med-3" class="text-input" maxlength="76" autocomplete="off"></div>
-        <div class="field med-field"><label for="med-4">Call in an emergency</label><input type="text" id="med-4" class="text-input" maxlength="32" placeholder="Name and phone number" autocomplete="off"></div>
-        <div class="field"><div class="med-actions"><button class="btn" onclick="openMedical(false)">Close</button><button class="btn primary" id="btn-med-save" onclick="saveMedical()">Save on GLYPH</button></div></div>
-      </div>
-      <div class="group-foot hidden" id="med-foot">At a controlled low-battery shutdown GLYPH shows the saved card automatically. Standby display is optional. Unplugging the battery cannot refresh e-paper. Anyone who finds GLYPH can read it. It is kept only on GLYPH and never goes out by radio.</div>
-    </section>
-
     <section class="group needs-link" id="card-shortcuts">
       <div class="group-head"><span>On GLYPH</span></div>
       <div class="card action-list">

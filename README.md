@@ -11,7 +11,7 @@ GLYPH units talk to each other over LoRa radio, and the phone app turns yours in
 
 <p>
   <a href="https://github.com/Mqr1oo/GLYPH/releases/latest"><img src="https://img.shields.io/github/v/release/Mqr1oo/GLYPH?sort=semver&style=for-the-badge&label=App&color=0A84FF" alt="Latest release"/></a>
-  <img src="https://img.shields.io/badge/Firmware-02.01.27.10-30D158?style=for-the-badge" alt="Firmware 02.01.27.10"/>
+  <img src="https://img.shields.io/badge/Firmware-02.01.27.11-30D158?style=for-the-badge" alt="Firmware 02.01.27.11"/>
   <img src="https://img.shields.io/badge/Android-7%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android"/>
   <img src="https://img.shields.io/badge/ESP32--S3-LoRa_SX1262-E7352C?style=for-the-badge&logo=espressif&logoColor=white" alt="ESP32-S3 with LoRa"/>
   <img src="https://img.shields.io/badge/Assembly-No_soldering-FF9F0A?style=for-the-badge" alt="No soldering"/>
@@ -29,7 +29,7 @@ GLYPH units talk to each other over LoRa radio, and the phone app turns yours in
 </div>
 
 **Meshtastic** | [Current firmware](https://mqr1oo.github.io/GLYPH_/flasher/) and [compatibility guide](source/README.md#meshtastic-compatibility).
-Use Android 1.3.2. Open it online once and relaunch after the update downloads. Confirm firmware **02.01.27.10** before installing via USB. No activation is needed on the current version.
+Use Android 1.3.2. Open it online once and relaunch after the update downloads. Confirm firmware **02.01.27.11** before installing via USB. No activation is needed on the current version.
 
 ---
 
@@ -220,17 +220,21 @@ Simulated 250 x 122 panel. Fonts and status readings are illustrative.
 
 Choose Political directly after Map on GLYPH. Countries and Europe are built into firmware. Without a local fix or European KML, PREVIEW centers on Romania without a GPS marker. Press B for Cities from /GLYPH/POL2.GLP.
 
-Files > Books has 24 searchable English emergency guides. Extract [English guides only](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.10/GLYPH-Guides-EN.zip) to the card root. Look for /books/01 EN First aid.txt. Existing Romanian titles can be moved to your computer. Up to 47 book files are listed. These summaries have sources and have not undergone independent clinical review.
+Files > Books has 24 searchable English emergency guides. Extract [English guides only](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.11/GLYPH-Guides-EN.zip) to the card root. Look for /books/01 EN First aid.txt. Existing Romanian titles can be moved to your computer. Up to 47 book files are listed. These summaries have sources and have not undergone independent clinical review.
 
 ### Expedition instruments
 
-Merge [GLYPH-Field-EN.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.10/GLYPH-Field-EN.zip) into the microSD root. Keep both GLYPH/ and books/. Includes 17,761 Romanian resource points from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Geofabrik (ODbL) and 24 English emergency guides with sources. Availability, access and water quality are unverified.
+Merge [GLYPH-Field-EN.zip](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.11/GLYPH-Field-EN.zip) into the microSD root. Keep both GLYPH/ and books/. Includes 17,761 Romanian resource points from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Geofabrik (ODbL) and 24 English emergency guides with sources. Availability, access and water quality are unverified.
 
 - On GLYPH press C in Field to reach Resources, Terrain, experimental DR, Environment, Black Box, Battery and Route. Terrain needs the Europe atlas. Motion estimates are isolated from real GPS and SOS. Never navigate by DR.
 - Settings > Safety > Field instruments includes Guardian, radio history, phone GPS via the local browser page, environmental limits and battery estimates. No automatic phone location sharing.
 - The rescue screen shows elapsed time and battery. An ACK is not evidence that responders are coming. Test hardware before departure.
 
 ### Field tools in 02.01.27.5
+
+### Android and e-paper
+
+Without a Bluetooth link, Home opens offline guides, map downloads and saved tracks. Settings → Safety starts with the medical card on compatible devices. The app reads back the card after saving, and keeps edits visible when verification fails. Open Medical ID on GLYPH to inspect the saved text.
 
 ### Rescue on GLYPH
 
@@ -239,7 +243,7 @@ Open **Rescue** (Romanian menu **Salvare**) between Safety and Medical. A goes b
 - **Find Me**. Press B and read the privacy warning. B again starts up to six public Meshtastic broadcasts over 30 minutes. Press B on the active Find Me row to stop. After up to 20 seconds the first attempt includes the latest reliable GPS with UTC and battery, or NO GPS FIX. Later attempts are spaced at five-minute marks. No medical details are sent. Anyone monitoring the public channel may read or forward the location. A compatible nearby radio is required. TX counts local transmissions, never delivery. Radio limits, busy channels and missing fixes can affect results. Stealth, SOS, simulation and firmware updates block or stop Find Me. No emergency service is called.
 - **Rescue Mode**. Press B twice for Eco GPS and LoRa listening. Standby starts after 45 seconds of eligible inactivity. Motion, USB, recording, alerts and a connected phone can keep GLYPH awake. Fall sensing pauses during standby. Leave Stealth first. Repeat to restore the previous mode.
 - **Last Seen**. B twice starts a local rolling history. Stores up to 12 reliable GPS fixes, at least one minute apart, in RAM. Anyone with the device can open the history. Press C to browse older samples. B twice inside history stops and erases it. A reboot also clears it. This is separate from route recording, Black Box and the standby fix.
-- **Medical Passport**. Press C for English, Romanian, French, German, Spanish and Italian labels. Your text stays as entered. B opens the fields, C selects the next field, B edits. Use A/C to browse character groups and actions, B to pick a group then a character. A from the first group reaches CANCEL. Select SAVE and confirm with B. Saved details appear on controlled low-battery shutdown and optionally in standby. Anyone with the device can view or edit the fields.
+- **Medical ID** (Medical Passport). Press C for English, Romanian, French, German, Spanish and Italian labels. Your text stays as entered. B opens the fields, C selects the next field, B edits. Use A/C to browse character groups and actions, B to pick a group then a character. A from the first group reaches CANCEL. Select SAVE and confirm with B. Saved details appear on controlled low-battery shutdown and optionally in standby. Anyone with the device can view or edit the fields.
 
 ### Standby and updates
 
@@ -259,7 +263,7 @@ Start in Settings → Device → Firmware on a 2.4 GHz network with internet. On
 - SOS > RO / EN message prepares a bilingual draft. Confirm the recipient, position and UTC time before sending in Messages.
 - SOS > Practice simulates an alert on the phone without transmitting. Physical SOS controls and real timers remain live.
 
-## Field tools · 02.01.27.10
+## Field tools · 02.01.27.11
 
 Open Field on GLYPH for the pre-trip check, team test, local fall prompt, ACK pin, return margin and saved waypoints. [Device settings](docs/images/app/device.png) · [Recipient menu](docs/images/app/picker.png)
 

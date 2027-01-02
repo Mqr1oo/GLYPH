@@ -49,6 +49,17 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 for (const rel of PUBLIC) copy(rel);
 
+// A distinct path per firmware avoids a stale CDN response during rollout.
+// Keep the original URL available for older clients.
+const manifest = JSON.parse(fs.readFileSync(path.join(OUT, 'flasher/firmware.json'), 'utf8'));
+const image = fs.readFileSync(path.join(OUT, 'flasher/firmware.app.bin'));
+const digest = require('crypto').createHash('sha256').update(image).digest('hex');
+if (digest !== manifest.app_sha256 || image.length !== manifest.app_size) {
+  throw new Error('Firmware image and release metadata disagree');
+}
+fs.writeFileSync(path.join(OUT, digest.slice(0, 12) + '.bin'), image);
+files++; bytes += image.length;
+
 // The phone app serves its copy of the web app from 127.0.0.1 and reads the
 // published firmware from here, so the site must allow other origins.
 // firmware.json says what is published: always ask, never trust a cache.

@@ -30,8 +30,16 @@ function safetyCaps() {
     const safe = deviceCaps.has('safe'), med = deviceCaps.has('med');
     document.getElementById('card-safety').classList.toggle('hidden', !safe);
     document.getElementById('card-medical').classList.toggle('hidden', !med);
-    if (safe) setTimeout(() => sendCmd('CMD_SAFE?', { quiet: true }), 1400);
-    if (med) setTimeout(() => sendCmd('CMD_MED?', { quiet: true }), 1800);
+    clearTimeout(medReadDelay);
+    clearTimeout(safeReadDelay);
+    const link=txChar;
+    if (safe) safeReadDelay=setTimeout(() => {
+        if(link===txChar) sendCmd('CMD_SAFE?', {quiet:true});
+    },1400);
+    if (med) medReadDelay=setTimeout(() => {
+        if(link===txChar && !medSaving) sendCmd('CMD_MED?', {quiet:true});
+    },1800);
+    else resetMedicalEditor();
 }
 
 function renderSafety() {
@@ -67,7 +75,34 @@ setInterval(() => { if (safePhase === 1 || safePhase === 2) renderSafety(); }, 1
 // ------------------------------------------------------------ medical card
 const medSaved = ['', '', '', '', ''];          // as GLYPH has them
 
-let medIdleTimer;
+let medIdleTimer, medReadDelay, safeReadDelay, medCheck=null, medSaving=false;
+const medDirty=new Set();
+const medicalInputs=medSaved.map((_,f)=>document.getElementById('med-'+f));
+medicalInputs.forEach((input,f)=>input.addEventListener('input',()=>{
+    medDirty.add(f);
+}));
+function resetMedicalEditor(){
+    medDirty.clear();
+    if(medCheck) medCheck.finish(false);
+    medSaved.fill('');
+    for(const input of medicalInputs) input.value='';
+    document.getElementById('med-idle').disabled=false;
+    document.getElementById('med-gps').disabled=false;
+}
+function confirmMedical(link, expected){
+    return new Promise(resolve=>{
+        const seen=new Set();
+        const timer=setTimeout(()=>finish(false),6500);
+        function finish(ok){
+            clearTimeout(timer);
+            if(medCheck?.finish===finish) medCheck=null;
+            resolve(ok && txChar===link && seen.size===medicalInputs.length &&
+                expected.every(([i,value])=>medSaved[i]===value));
+        }
+        medCheck={seen,finish};
+        sendCmd('CMD_MED?', {quiet:true}).then(ok=>{if(!ok)finish(false);});
+    });
+}
 function changeMedIdle(box) {
     const gps=box.id==='med-gps';
     const on=box.checked;
@@ -111,10 +146,13 @@ function medLine(val) {
         document.getElementById('med-idle-row').classList.remove('hidden');
         return true;
     }
-    if (val.startsWith('SYS_MED:')) {
-        const f = +val[8], input = document.getElementById('med-' + f);
+    if (val==='SYS_MED_END') medCheck?.finish(true);
+    if (val.startsWith('SYS_MED_ERR:')) medCheck?.finish(false);
+    if (/^SYS_MED:[0-4]:/.test(val)) {
+        const f = +val[8], input = medicalInputs[f];
         medSaved[f] = val.substring(10);
-        if (input && document.activeElement !== input) input.value = medSaved[f];
+        medCheck?.seen.add(f);
+        if (!medDirty.has(f)) input.value = medSaved[f];
         medSummary();
     }
     return true;
@@ -122,8 +160,8 @@ function medLine(val) {
 
 function medSummary() {
     const filled = medSaved.some(Boolean);
-    document.getElementById('med-title').textContent = filled ? (medSaved[0] || 'Medical card') + (medSaved[1] ? ' · ' + medSaved[1] : '') : 'Fill it in';
-    document.getElementById('med-summary').textContent = filled ? 'saved on GLYPH, tap to change it' : 'shown on GLYPH when the battery runs out';
+    document.getElementById('med-title').textContent = filled ? (medSaved[0] || 'Medical card') + (medSaved[1] ? ' · ' + medSaved[1] : '') : 'Create medical ID';
+    document.getElementById('med-summary').textContent = filled ? 'Saved on GLYPH · Tap to edit' : 'Visible at low-battery shutdown';
 }
 
 // Closed it is one row; what was not saved goes back to what GLYPH has.
@@ -131,22 +169,45 @@ function openMedical(open) {
     document.getElementById('med-closed').classList.toggle('hidden', open);
     document.getElementById('med-open').classList.toggle('hidden', !open);
     document.getElementById('med-foot').classList.toggle('hidden', !open);
+    if (!open) medDirty.clear();
     if (!open) medSaved.forEach((v, f) => { document.getElementById('med-' + f).value = v; });
 }
 
 async function saveMedical() {
-    const btn = document.getElementById('btn-med-save');
-    btn.disabled = true;
+    if (medSaving || !isConnected || !deviceCaps.has('med') || !txChar) return;
+    const link=txChar;
+    const changes=[...medDirty].map(f=>[f,medicalInputs[f].value
+        .normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\r\n|]+/g,' ').trim()]);
+    if (!changes.length) {openMedical(false);return;}
+    if (changes.some(([f,text])=>/[^\x20-\x7e]/.test(text) || text.length>medicalInputs[f].maxLength)) {
+        showToast('Use plain letters, numbers and punctuation on e-paper.', 'warning');
+        return;
+    }
+    const btn=document.getElementById('btn-med-save'), label=btn.textContent;
+    clearTimeout(medReadDelay);
+    medSaving=true;
+    btn.disabled=true;
+    btn.textContent='Checking…';
+    medicalInputs.forEach(input=>input.readOnly=true);
     try {
-        if (document.activeElement) document.activeElement.blur();
-        for (let f = 0; f < 5; f++) {
-            const text = document.getElementById('med-' + f).value.replace(/[\r\n|]+/g, ' ').trim();
-            if (!await sendCmd('CMD_MED:' + f + ':' + text)) { showToast('Not saved: GLYPH did not get it', 'error'); return; }
-            medSaved[f] = text;
+        for (const [f,text] of changes) {
+            if (link!==txChar || !await sendCmd('CMD_MED:'+f+':'+text,{quiet:true})) {
+                if(link===txChar)showToast('Save interrupted. Check each field on GLYPH.', 'warning');
+                return;
+            }
+        }
+        if(link!==txChar)return;
+        if(!await confirmMedical(link,changes)){
+            if(link===txChar)showToast('Could not verify every field. Check GLYPH and retry.', 'warning');
+            return;
         }
         medSummary();
         openMedical(false);
-        sendCmd('CMD_MEDSHOW', { quiet: true });
-        showToast('Saved. GLYPH is showing it now', 'success');
-    } finally { btn.disabled = false; }
+        showToast('Saved and verified on GLYPH', 'success');
+    } finally {
+        medSaving=false;
+        medicalInputs.forEach(input=>input.readOnly=false);
+        btn.textContent=label;
+        btn.disabled=false;
+    }
 }

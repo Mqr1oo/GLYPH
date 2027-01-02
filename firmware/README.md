@@ -3,7 +3,7 @@
 The software inside GLYPH: the LoRa radio and mesh, encryption, GPS, the e-ink interface, the
 memory card, Bluetooth and updates over Wi-Fi.
 
-[Firmware 02.01.27.10](https://mqr1oo.github.io/GLYPH_/flasher/) | [Source](../source/Arduino/)
+[Firmware 02.01.27.11](https://mqr1oo.github.io/GLYPH_/flasher/) | [Source](../source/Arduino/)
 
 ---
 

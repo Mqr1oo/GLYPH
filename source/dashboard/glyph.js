@@ -299,8 +299,17 @@ function onDisconnected() {
     clearTeammates();
     deviceVersion = null;
     deviceCaps = new Set();
+    currentTeam='';
+    document.getElementById('inp-team').value='';
+    for (const id of ['normal','eco','stealth']) document.getElementById('pwr-'+id).classList.remove('active');
+    clearTimeout(teamCheck?.timer);
+    clearTimeout(powerCheck?.timer);
+    teamCheck=powerCheck=null;
     const sdRow = document.getElementById('val-sd');
     if (sdRow) { sdRow.innerText = '--'; sdRow.className = 'row-value muted'; }
+    pendingFirmware = null;
+    closeWifiForm();
+    document.getElementById('wifi-pass').value = '';
     otaSlotOk = null;
     otaProto = 0;
     otaCapsKnown = false;
@@ -521,7 +530,12 @@ function handleIncomingData(event) {
     }
     if (val.startsWith("SYS_TEAMNAME:")) {
         currentTeam = val.substring("SYS_TEAMNAME:".length).trim();
-        document.getElementById('inp-team').value = currentTeam;
+        const input = document.getElementById('inp-team');
+        if (document.activeElement !== input || teamCheck) input.value=currentTeam;
+        if(teamCheck && currentTeam===teamCheck.value) {
+            clearTimeout(teamCheck.timer); teamCheck=null;
+            showToast('Team confirmed by GLYPH','success');
+        }
         renderSecureBadge();
         return;
     }
@@ -869,6 +883,9 @@ function wotaErrorText(code) {
     // No connection at all: most often too little memory for HTTPS next to Bluetooth.
     if (/\(FREE \d+ KB\)/.test(c)) return 'GLYPH could not open the site (' + c.toLowerCase() + '). Shut GLYPH down from Control, turn it on with its button, connect and try again';
     return ({
+        'WIFI STALLED': 'GLYPH received no bytes for 45 seconds. Keep the 2.4 GHz hotspot on or use USB-C.',
+        'NETWORK NOT FOUND': 'GLYPH cannot see the network. Check its exact name and enable 2.4 GHz.',
+        'JOIN FAILED': 'Wi-Fi refused the connection. Check the password and 2.4 GHz compatibility.',
         'DEVICE BUSY': 'GLYPH prioritised a safety timer, alert, recording or transfer. Update later when idle.',
         'LOW POWER': 'Charge GLYPH before updating.',
         'ALREADY RUNNING':  'an update is already running on GLYPH',
@@ -960,11 +977,19 @@ async function sendMessageText(text) {
 }
 document.getElementById('msg-input').addEventListener('keypress', (e) => { if (e.key === 'Enter' && !e.isComposing) sendTextInput(); });
 
+let teamCheck=null, powerCheck=null;
 async function saveTeam() {
     const team = document.getElementById('inp-team').value.trim();
     if (!team) { showAlert("Invalid", "Team name cannot be empty."); return; }
-    if (await sendCmd("CMD_TEAM:" + team)) showAlert("Success", `Team channel set to: ${escapeHtml(team)}`);
-    else showAlert("Not sent", "The device did not accept the command.");
+    if (utf8ToBytes(team).length>16) {showToast('Team names must fit 16 bytes.', 'warning');return;}
+    const link=txChar;
+    if (!await sendCmd('CMD_TEAM:'+team) || txChar!==link) return;
+    clearTimeout(teamCheck?.timer);
+    teamCheck={value:team,timer:setTimeout(()=>{
+        teamCheck=null;
+        showToast('Team not confirmed. Check GLYPH.', 'warning');
+    },6000)};
+    sendCmd('CMD_STATE',{quiet:true});
 }
 
 function confirmPwr(mode) {
@@ -987,15 +1012,14 @@ function confirmPwr(mode) {
 }
 
 async function setPwr(modeName, modeCode) {
-    if(await sendCmd("CMD_PWR:" + modeCode)) {
-        document.getElementById('pwr-normal').classList.remove('active');
-        document.getElementById('pwr-eco').classList.remove('active');
-        document.getElementById('pwr-stealth').classList.remove('active');
-        document.getElementById('pwr-' + modeName.toLowerCase()).classList.add('active');
-
-        showToast(modeName+' requested');
-        if (deviceCaps.has('field')) sendCmd('CMD_STATE',{quiet:true});
-    }
+    const link=txChar;
+    if (!await sendCmd('CMD_PWR:'+modeCode) || txChar!==link) return;
+    clearTimeout(powerCheck?.timer);
+    powerCheck={value:modeCode,timer:setTimeout(()=>{
+        powerCheck=null;
+        showToast(modeName+' not confirmed. Check GLYPH.', 'warning');
+    },6000)};
+    sendCmd('CMD_STATE',{quiet:true});
 }
 
 async function setSecureMode(state) {
@@ -1031,6 +1055,10 @@ function renderSecureBadge() {
 
 function markPowerMode(mode) {
     if (isNaN(mode) || mode < 0 || mode > 2) return;
+    if(powerCheck && mode===powerCheck.value){
+        clearTimeout(powerCheck.timer); powerCheck=null;
+        showToast('Power mode confirmed','success');
+    }
     const names = ['normal', 'eco', 'stealth'];
     names.forEach((n, i) => {
         const b = document.getElementById('pwr-' + n);
@@ -2147,6 +2175,7 @@ function closeUsbSetup() {
 
 async function startUsbFlash() {
     if (!NATIVE_USB || usbFlashing) return;
+    if (ota || checkingImage) { setUsbNote('Finish the Wi-Fi update first.', 'error'); return; }
     const setup = document.getElementById('usb-setup');
     if (setup.classList.contains('done')) { closeUsbSetup(); return; }
     let found = [];
@@ -3803,7 +3832,7 @@ const GUIDE_KEY = 'glyph_guide_seen_v3';
 const GUIDE = [
     { sel: '#btn-connect', round: true, t: 'Tap the logo to connect', img: BUTTONS_IMG,
       b: 'The logo is the connect button. Its ring turns green once the phone is '
-       + 'talking to GLYPH. Everything else in the app stays greyed out until then.'
+       + 'talking to GLYPH. First aid guides, offline maps and recorded tracks are available without GLYPH.'
        + '<br><br>'
        + 'On the device itself there are three buttons, <b>A</b>, <b>B</b> and '
        + '<b>C</b>, top to bottom. Every screen on GLYPH shows what they do there.' },
@@ -4485,20 +4514,25 @@ let pendingFirmware = null;      // { url, len, sha } from checkPublishedImage
 async function startWifiUpdate() {
     if (!isConnected) { showToast('Connect to GLYPH first', 'warning'); return; }
     if (ota) { showToast('An update is already running', 'warning'); return; }
-    if (!otaCapsKnown || otaSlotBlocked() || !pendingFirmware) return;
+    if (!otaCapsKnown || otaSlotBlocked() || !pendingFirmware || usbFlashing) return;
     if (otaProto >= 2 && !/^[0-9a-f]{64}$/i.test(pendingFirmware.sha || '')) {
         showAlert('Missing checksum', 'Refresh the published build or update via USB.');
         return;
     }
 
-    const ssid = document.getElementById('wifi-ssid').value.trim();
+    const ssid = document.getElementById('wifi-ssid').value;
     const pass = document.getElementById('wifi-pass').value;
-    if (!ssid) { showToast('Which network?', 'warning'); return; }
+    if (!ssid.trim()) { showToast('Which network?', 'warning'); return; }
     if (utf8ToBytes(ssid).length > 32) { showToast('A network name is at most 32 bytes', 'warning'); return; }
     if (pass.length && (pass.length < 8 || utf8ToBytes(pass).length > 63)) {
         showToast('A Wi-Fi password is 8 to 63 characters', 'warning'); return;
     }
 
+    if (pendingFirmware.link !== txChar || pendingFirmware.protocol !== otaProto) {
+        closeWifiForm();
+        showToast('Connection changed. Check for updates again.', 'warning');
+        return;
+    }
     const url = pendingFirmware.url;
     let lines;
     if (otaProto >= 2) {
@@ -4536,7 +4570,7 @@ async function startWifiUpdate() {
 
     closeWifiForm();
     ota = { timer: null, pct: 0, t0: Date.now(), fromVersion: deviceVersion,
-            toVersion: siteFirmware && siteFirmware.version, linkLost: false,
+            toVersion: pendingFirmware.version, linkLost: false,
             expectReboot: false };
     document.getElementById('ota-bar').classList.remove('hidden');
     document.getElementById('ota-fill').style.width = '0%';
@@ -4573,8 +4607,14 @@ function armOtaTimeout(ms) {
               + 'did not finish, it is still on the firmware it had.');
             return;
         }
-        sendCmd('CMD_WOTAABORT', { quiet: true });
-        failOta(stallReason(ota.t0));
+        // Lost progress notifications do not mean the Wi-Fi transfer stopped.
+        if (Date.now() - ota.t0 < 200000) {
+            setOtaText('Waiting for GLYPH · Keep Wi-Fi on');
+            armOtaTimeout(30000);
+            return;
+        }
+        closeOtaBar();
+        showAlert('No progress report', 'Reconnect to check the installed version. If unchanged, retry on 2.4 GHz or install over USB-C.');
     }, ms || 30000);
 }
 
@@ -4634,11 +4674,13 @@ function otaOnLinkLost() {
 // After a reconnect the version decides how the update ended.
 function otaOnVersion(v) {
     if (!ota || !(ota.linkLost || ota.expectReboot)) return;
-    if ((ota.toVersion && v === ota.toVersion) || (ota.fromVersion && v !== ota.fromVersion)) {
+    const restarted = ota.expectReboot || (lastRebootAt && lastRebootAt >= ota.t0);
+    const matches = ota.toVersion ? v === ota.toVersion : !!ota.fromVersion;
+    if (matches && (restarted || ota.fromVersion !== v)) {
         finishOtaUI(v);
         return;
     }
-    if (ota.expectReboot || (lastRebootAt && lastRebootAt >= ota.t0)) {
+    if (restarted) {
         failOta('GLYPH restarted but is still running ' + v + ', so the new image was not accepted');
         return;
     }
@@ -4669,15 +4711,18 @@ function failOta(why) {
     if (!running && /already running/.test(why)) return;   // our own double tap
     showAlert('Update failed',
         escapeHtml(why) + (/[.!?]$/.test(why) ? '' : '.')
-      + '<br><br>The device kept the firmware it already had, '
-      + 'so it is still working. You can try again.');
+      + (NATIVE_USB ? '<br><br>Offline option: Settings → App → Install firmware over USB-C.' : ''));
 }
 
 function cancelOta() {
     if (!ota) return;
-    sendCmd('CMD_WOTAABORT', { quiet: true });
-    closeOtaBar();
-    showToast('Update cancelled');
+    const active = ota;
+    sendCmd('CMD_WOTAABORT', { quiet: true }).then(sent => {
+        if (ota !== active) return;
+        if (!sent) { showToast('Reconnect to stop the update', 'warning'); return; }
+        closeOtaBar();
+        showToast('Stop requested');
+    });
 }
 
 // A line the firmware did not recognise. Usually the app is newer than the
@@ -4868,18 +4913,29 @@ function compareVersions(devVer, siteVer) {
     return a < b ? -1 : (a > b ? 1 : 0);
 }
 
+function validRelease(meta) {
+    return !!meta && versionKey(meta.version) !== null && Number.isSafeInteger(meta.app_size)
+        && meta.app_size > 65536 && /^[0-9a-f]{64}$/i.test(meta.app_sha256 || '');
+}
+
 function loadSiteFirmwareInfo() {
     if (siteFirmwareLoading) return siteFirmwareLoading;
     siteFirmwareLoading = (async () => {
-        try {
-            const r = await fetchWithin(FW_META_URL, { cache: 'no-store' }, 8000);
-            if (!r.ok) { siteFirmware = null; siteFirmwareErr = 'missing'; return; }
-            siteFirmware = await r.json();
-            siteFirmwareErr = null;
-        } catch (e) {
-            siteFirmware = null;
-            siteFirmwareErr = e instanceof SyntaxError ? 'missing' : 'offline';
-        }
+        const urls = [FW_META_URL, 'https://glyph.cinevacuceva256.workers.dev/flasher/firmware.json'];
+        let reason = 'offline';
+        const releases = await Promise.all(urls.map(async address=>{
+            try {
+                const r = await fetchWithin(address+'?check='+Date.now(), { cache: 'no-store' }, 6500);
+                if (r.ok) {
+                    const meta=await r.json();
+                    if(validRelease(meta)) return meta;
+                }
+                reason='missing';
+            } catch (_) { /* the other official endpoint can still respond */ }
+            return null;
+        }));
+        siteFirmware=releases.filter(Boolean).sort((a,b)=>versionKey(b.version)-versionKey(a.version))[0] || null;
+        siteFirmwareErr=siteFirmware ? null : reason;
     })().finally(() => { siteFirmwareLoading = null; renderFirmwareState(); });
     renderFirmwareState();
     return siteFirmwareLoading;
@@ -4913,18 +4969,17 @@ function renderFirmwareState() {
                 : 'Could not read the version published on the site, so there is '
                   + 'nothing to compare against.') + '</div>';
         // With no signal the button stays usable: tapping it asks again.
-        if (btn) btn.disabled = !isConnected || !!siteFirmwareLoading || siteFirmwareErr !== 'offline';
+        if (btn) btn.disabled = !isConnected || !!siteFirmwareLoading;
         return;
     }
 
-    if (btn) btn.disabled = (!isConnected || otaSlotOk === false || otaUnsupported());
+    if (btn) btn.disabled = (!isConnected || !!siteFirmwareLoading || otaSlotOk === false);
     const cmp = compareVersions(deviceVersion, siteFirmware.version);
     let cls = '', note = '';
 
     if (otaUnsupported()) {
         cls = 'behind';
-        note = 'The firmware on GLYPH is older than updates over Wi-Fi. Flash it '
-             + 'once over USB from the flasher page; then start Wi-Fi updates here.';
+        note = 'Missing update status. Retry once, then use USB-C if needed.';
     } else if (deviceLegacy) {
         cls = 'behind';
         note = 'The device did not answer with a version, so it is on a build '
@@ -4940,7 +4995,7 @@ function renderFirmwareState() {
         note = 'Connect to GLYPH to compare with what it is running.';
     } else if (cmp === -1) {
         cls = 'behind';
-        note = 'The device is running an older build than the one published here.';
+        note = 'Update available · Use 2.4 GHz Wi-Fi.';
     } else if (cmp === 0) {
         cls = 'ok';
         note = 'The device is up to date.';
@@ -4963,91 +5018,76 @@ function renderFirmwareState() {
 // INAINTE sa trimitem aparatul dupa el. Un cap de cerere costa nimic; un
 // aparat care intra in retea, sterge partitia si abia apoi descopera un 404
 // costa un minut si o repornire degeaba.
-async function checkPublishedImage() {
-    const url = FW_APP_URL;
-    let r;
-    try {
-        r = await fetchWithin(url, { method: 'HEAD', cache: 'no-store' }, 10000);
-    } catch (e) {
-        return { ok: false, why: 'The phone could not reach ' + escapeHtml(url.replace(/^https:\/\//, ''))
-               + '. Checking the published build needs internet on the phone, and '
-               + 'GLYPH needs a Wi-Fi network with internet to download it.' };
+async function checkPublishedImage(meta) {
+    if (!validRelease(meta)) return {ok:false,why:'Check for updates again.'};
+    const sha = meta.app_sha256.toLowerCase();
+    const hashed = siteUrl(sha.slice(0,12)+'.bin');
+    const mirror = 'https://glyph.cinevacuceva256.workers.dev/'+sha.slice(0,12)+'.bin';
+    for (const url of [hashed, mirror, FW_APP_URL]) {
+        try {
+            const r = await fetchWithin(url, {method:'HEAD',cache:'no-store'},6000);
+            if(!r.ok || (r.headers.get('content-type')||'').includes('text/html')) continue;
+            const size = Number(r.headers.get('content-length'));
+            // Cross-origin HEAD can hide content encoding. Only compare known raw sizes.
+            if (size && r.headers.get('content-encoding')==='identity' && size!==meta.app_size) continue;
+            return {ok:true,url,len:meta.app_size,sha,version:meta.version};
+        } catch (_) { /* try the next published address */ }
     }
-    if (r.status === 404) {
-        return { ok: false, why: 'The site has no <code>firmware.app.bin</code>. Run '
-               + '<code>python flasher/publish.py</code> after compiling to publish it.' };
-    }
-    if (!r.ok) return { ok: false, why: 'The site answered HTTP ' + r.status + '.' };
-
-    // GitHub Pages gzips the file for a browser, and Content-Length is then
-    // the COMPRESSED size (1.6 MB arrives as ~1 MB). The device asks for the
-    // file uncompressed, so only an uncompressed length can be compared.
-    // Asked from another origin (the Android app), the site does not let the
-    // page read Content-Encoding at all: the length is then unknown.
-    const sameOrigin = new URL(url).origin === location.origin;
-    const enc = (r.headers.get('content-encoding') || (sameOrigin ? 'identity' : '')).toLowerCase();
-    const len = enc === 'identity'
-              ? (parseInt(r.headers.get('content-length') || '', 10) || 0) : 0;
-    const want = siteFirmware.app_size || 0;
-    if (want && len && len !== want) {
-        return { ok: false, why: 'firmware.json says ' + want + ' bytes but firmware.app.bin '
-               + 'is ' + len + '. One was updated without the other, so the version shown '
-               + 'cannot be trusted. Run <code>python flasher/publish.py</code> again.' };
-    }
-    const sha = /^[0-9a-f]{64}$/i.test(siteFirmware.app_sha256 || '')
-              ? siteFirmware.app_sha256.toLowerCase() : '';
-    return { ok: true, url, len: len || want, sha };
+    return {ok:false,why:'The file is unavailable. Try again shortly or use the USB-C installer.'};
 }
 
+let checkingImage = false;
 async function updateFromSite() {
     if (!isConnected) { showToast('Connect to GLYPH first', 'warning'); return; }
     if (legacyBlocked('Updating')) return;
-    if (!otaCapsKnown) {
-        // The CMD_STATE answer has not arrived (or was lost): ask again.
-        sendCmd('CMD_STATE', { quiet: true });
-        showToast('Still talking to GLYPH — try again in a second', 'warning');
+    if (!otaCapsKnown || otaUnsupported()) {
+        sendCmd('CMD_STATE', {quiet:true});
+        showToast('Checking device support · retry in a few seconds', 'warning');
         return;
     }
-    if (otaSlotBlocked()) return;
-    if (ota) { showToast('An update is already running', 'warning'); return; }
-    // Opened with no signal: maybe there is one now.
-    if (!siteFirmware) await loadSiteFirmwareInfo();
-    if (!siteFirmware) {
-        showToast(siteFirmwareErr === 'offline' ? 'No internet: cannot reach the update site'
-                                                : 'No firmware published on the site', 'error');
-        return;
-    }
-
-    showToast('Checking the published build…');
-    const chk = await checkPublishedImage();
-    if (!chk.ok) { showAlert('Nothing to send', chk.why); return; }
-
+    if (otaSlotBlocked() || checkingImage || ota || usbFlashing) return;
+    checkingImage=true;
+    const link=txChar, protocol=otaProto;
+    let chk;
+    try {
+        closeWifiForm();
+        pendingFirmware=null;
+        showToast('Checking the published build…');
+        await loadSiteFirmwareInfo();
+        if (!siteFirmware) {
+            showAlert('Cannot check firmware', 'Check your internet connection and retry. The Android app also supports offline installation over USB-C.');
+            return;
+        }
+        chk=await checkPublishedImage(siteFirmware);
+    } finally { checkingImage=false; }
+    if (!isConnected || link!==txChar || protocol!==otaProto || !otaSlotOk || ota || usbFlashing) return;
+    if (!chk.ok) { showAlert('Cannot download',chk.why); return; }
     if (otaSlotBytes && chk.len && chk.len > otaSlotBytes) {
         showAlert('Too big for the slot',
             'The published image is ' + Math.round(chk.len / 1024) + ' KB but the '
           + 'spare partition is only ' + Math.round(otaSlotBytes / 1024) + ' KB.');
         return;
     }
-    pendingFirmware = chk;
+    pendingFirmware = {...chk, link, protocol};
 
-    const cmp = compareVersions(deviceVersion, siteFirmware.version);
+    const cmp = compareVersions(deviceVersion, chk.version);
     if (cmp === 0) {
         showConfirm('Already on this build',
-            'GLYPH is running <b>' + escapeHtml(siteFirmware.version) + '</b>, the same '
+            'GLYPH is running <b>' + escapeHtml(chk.version) + '</b>, the same '
           + 'version published here. Send it again anyway?', openWifiForm);
         return;
     }
     if (cmp === 1) {
         showConfirm('This would go backwards',
             'GLYPH is running <b>' + escapeHtml(deviceVersion) + '</b>, which is NEWER '
-          + 'than the <b>' + escapeHtml(siteFirmware.version) + '</b> published here. '
+          + 'than the <b>' + escapeHtml(chk.version) + '</b> published here. '
           + 'Sending it would move the device back.<br><br>Continue?', openWifiForm);
         return;
     }
 
     showConfirm('Update over Wi-Fi',
         'GLYPH will join a Wi-Fi network, download version <b>'
-      + escapeHtml(siteFirmware.version) + '</b> ('
+      + escapeHtml(chk.version) + '</b> ('
       + Math.round((chk.len || 0) / 1024) + ' KiB) and restart.'
       + '<br><br>Update while idle. Allow a few minutes, then reconnect to check the version.', openWifiForm);
 }

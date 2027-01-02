@@ -43,11 +43,14 @@ function updateField() {
     if (!fresh && lastDeviceFix) lastDeviceFix = null;
     if (!fresh && deviceMarker) { deviceMarker.remove(); deviceMarker=null; }
     if (!fresh && baseLine) baseLine.remove();
-    fieldEl('field-state').textContent = isConnected ? 'GNSS  /  '+(fresh ? 'LIVE' : 'SEARCHING') : 'GNSS  /  OFFLINE';
+    const home = fieldEl('tab-status');
+    home.classList.toggle('without-device', !isConnected);
+    home.classList.toggle('gps-live', !!fresh);
+    fieldEl('field-state').textContent = fresh ? 'Live GPS' : isConnected ? 'Acquiring signal' : 'Bluetooth';
     fieldEl('field-connect').classList.toggle('hidden', isConnected);
-    fieldEl('field-fix').textContent = fresh ? coords(lastReading) : isConnected ? 'Waiting for GPS' : 'Find your position';
+    fieldEl('field-fix').textContent = fresh ? coords(lastReading) : isConnected ? 'Waiting for GPS' : 'Connect your GLYPH';
     fieldEl('field-age').textContent = fresh ? 'Updated '+Math.floor((Date.now()-lastReading.at)/1000)+' s ago' :
-        lastReading ? 'Last known · '+coords(lastReading)+' · '+stamp(lastReading) : isConnected ? 'Move to open sky' : 'Connect GLYPH outdoors';
+        lastReading ? 'Last known · '+coords(lastReading)+' · '+stamp(lastReading) : isConnected ? 'Move to open sky' : 'Use GPS and radio without mobile data.';
     fieldEl('file-base').disabled = fieldEl('btn-copy-pos').disabled = fieldEl('mark-base').disabled = !fresh;
     fieldEl('mark-base').textContent = basePoint ? 'Reset base' : 'Set base';
     fieldEl('base-panel').classList.toggle('hidden', !basePoint);
@@ -104,8 +107,10 @@ function clearBase() {
 }
 function showMedical() {
     switchTab('tab-control'); settingsArea('field');
-    fieldEl('card-medical').classList.remove('folded');
-    fieldEl('card-medical').querySelector('.settings-row').setAttribute('aria-expanded','true');
+    for(const group of document.querySelectorAll('#tab-control .foldable')){
+        group.classList.toggle('folded',group.id!=='card-medical');
+        group.querySelector('.settings-row').setAttribute('aria-expanded',String(group.id==='card-medical'));
+    }
     openMedical(true); fieldEl('card-medical').scrollIntoView();
 }
 let settingsChoice='device';
@@ -334,14 +339,28 @@ function setupFieldMap() {
 }
 
 // Short settings index. Search opens matching sections without losing their previous state.
+const settingIcons = {
+    'card-device':'M3 7h8m4 0h6M3 17h3m4 0h11M15 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM10 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
+    'card-mtpos':'M12 12v9m-4 0h8M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+    'card-kit':'M2 19 10 4l5 10 3-5 5 10ZM7 10l3 2 3-2',
+    'card-shortcuts':'M3 5h18v13H3zM7 21h10M7 9h6m-6 4h3',
+    'card-field':'M12 3 3 7v5c0 5 5 8 9 10 4-2 9-5 9-10V7ZM8 12l3 3 5-6',
+    'card-trip':'M9 5H5v16h14V5h-4M9 3h6v4H9ZM8 13l3 3 5-5',
+    'card-fw':'M12 3v12l5-5m-5 5-5-5M4 16v5h16v-5',
+    'card-medical':'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
+    'card-app':'M6 3h12v18H6ZM10 17h4'
+};
 for (const section of document.querySelectorAll('#tab-control > section.group')) {
-    if (['card-more','card-trip'].includes(section.id)) continue;
+    if (section.id === 'card-more') continue;
     const head = section.querySelector('.group-head');
     if (!head || head.querySelector('button')) continue;
     const btn = document.createElement('button');
     btn.className = 'settings-row';
     const icon = section.querySelector('.sq svg')?.cloneNode(true) || document.createElementNS('http://www.w3.org/2000/svg','svg');
-    if (!icon.childElementCount || section.id === 'card-shortcuts') {
+    if (settingIcons[section.id]) {
+        icon.setAttribute('viewBox','0 0 24 24');
+        icon.innerHTML='<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" d="'+settingIcons[section.id]+'"/>';
+    } else if (!icon.childElementCount) {
         icon.setAttribute('viewBox','0 0 24 24');
         icon.innerHTML = '<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M3 7h6m4 0h8M3 17h11m4 0h3M9 4v6m7 4v6"/>';
     }
@@ -352,7 +371,7 @@ for (const section of document.querySelectorAll('#tab-control > section.group'))
     btn.setAttribute('aria-expanded','false');
     btn.onclick = () => {
         if (fieldEl('settings-search').value) {
-            settingsArea(['card-kit','card-medical','card-field'].includes(section.id)?'field':section.id==='card-app'?'app':'device');
+            settingsArea(['card-kit','card-medical','card-field','card-trip'].includes(section.id)?'field':section.id==='card-app'?'app':'device');
             section.classList.remove('folded');
         } else section.classList.toggle('folded');
         if(!section.classList.contains('folded')) {

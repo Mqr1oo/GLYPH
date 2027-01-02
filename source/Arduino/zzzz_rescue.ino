@@ -153,29 +153,91 @@ static void rsLine(int y,const String &s,bool dark=false){
     u8g2Fonts.setFont(u8g2_font_6x12_tf);
     u8g2Fonts.setCursor(4,y);u8g2Fonts.print(s.substring(0,40));
 }
+// Four fixed targets on 250 x 122 glass. Selection never moves the other tools.
+static void rescueIcon(int tool,int x,int y,uint16_t ink){
+    if(tool==0){
+        display.fillCircle(x,y,3,ink);
+        for(int d=-1;d<=1;d+=2){
+            for(int r=6;r<=10;r+=4){
+                display.drawLine(x+d*(r-2),y-r+3,x+d*r,y-2,ink);
+                display.drawLine(x+d*r,y-2,x+d*r,y+2,ink);
+                display.drawLine(x+d*r,y+2,x+d*(r-2),y+r-3,ink);
+            }
+        }
+        display.fillRect(x-1,y+3,3,7,ink);
+    }else if(tool==1){
+        display.drawRoundRect(x-10,y-6,19,13,3,ink);
+        display.fillRect(x+9,y-2,2,5,ink);
+        for(int k=0;k<2;k++)display.fillRect(x-7+k*5,y-3,4,7,ink);
+    }else if(tool==2){
+        display.drawCircle(x,y-3,7,ink);
+        display.fillCircle(x,y-3,3,ink);
+        display.drawLine(x-6,y+1,x,y+10,ink);
+        display.drawLine(x+6,y+1,x,y+10,ink);
+    }else{
+        display.fillRoundRect(x-3,y-9,7,19,1,ink);
+        display.fillRoundRect(x-9,y-3,19,7,1,ink);
+    }
+}
+static void rescueGrid(){
+    const bool ro=currentLang==0;
+    const char* names[]={"Find Me",ro?"Rezerva":"Rescue Mode",ro?"Istoric GPS":"Last Seen",ro?"Fisa medicala":"Medical ID"};
+    u8g2Fonts.setForegroundColor(GxEPD_BLACK);
+    u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
+    u8g2Fonts.setFont(u8g2_font_helvB10_tf);
+    u8g2Fonts.setCursor(4,13);u8g2Fonts.print(ro?"Salvare":"Rescue");
+    u8g2Fonts.setFont(u8g2_font_6x12_tf);
+    if(rescueBeacon){
+        uint32_t elapsed=millis()-findStart;
+        int left=elapsed>=6*FIND_INTERVAL?0:30-elapsed/60000UL;
+        u8g2Fonts.setCursor(85,13);u8g2Fonts.print(String("PUBLIC  ")+left+" min");
+    }
+    String charge=String(batteryShownPercent())+"%";
+    u8g2Fonts.setCursor(245-6*charge.length(),13);u8g2Fonts.print(charge);
+    for(int i=0;i<4;i++){
+        int x=2+(i%2)*125,y=19+(i/2)*44;
+        bool active=rsRow==i;
+        uint16_t ink=active?GxEPD_WHITE:GxEPD_BLACK;
+        if(active)display.fillRoundRect(x,y,121,40,7,GxEPD_BLACK);
+        else display.drawRoundRect(x,y,121,40,7,GxEPD_BLACK);
+        rescueIcon(i,x+17,y+19,ink);
+        u8g2Fonts.setForegroundColor(ink);
+        u8g2Fonts.setBackgroundColor(active?GxEPD_BLACK:GxEPD_WHITE);
+        u8g2Fonts.setFont(u8g2_font_helvB10_tf);
+        if(u8g2Fonts.getUTF8Width(names[i])>86)u8g2Fonts.setFont(u8g2_font_helvB08_tf);
+        u8g2Fonts.setCursor(x+33,y+17);u8g2Fonts.print(names[i]);
+        String sub;
+        if(i==0)sub=rescueBeacon ? String(findStatus)+" "+findSent+" TX" :
+            !strcmp(findStatus,"OFF")?String("LoRa"):String(findStatus);
+        if(i==1)sub=rescuePower?"Eco / 45s":currentPowerMode==STEALTH_MODE?"Stealth":ro?"Inactiv":"Off";
+        if(i==2)sub=rescueHistory?String(trailCount)+" / 12":String(ro?"Inactiv":"Off");
+        if(i==3)sub=medicalFilled()?(ro?"6 limbi":"6 languages"):(ro?"Completeaza":"Set up");
+        u8g2Fonts.setFont(u8g2_font_6x12_tf);
+        u8g2Fonts.setCursor(x+33,y+32);u8g2Fonts.print(sub);
+    }
+    u8g2Fonts.setForegroundColor(GxEPD_BLACK);
+    u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
+    u8g2Fonts.setCursor(5,118);u8g2Fonts.print(ro?"A Inapoi":"A Back");
+    u8g2Fonts.setCursor(98,118);u8g2Fonts.print(rsRow==0 && rescueBeacon?"B STOP":ro?"B Alege":"B Open");
+    u8g2Fonts.setCursor(201,118);u8g2Fonts.print(ro?"C Urm.":"C Next");
+}
 void rescueRender(){
     display.fillScreen(GxEPD_WHITE);
+    if(rsScreen==RS_LIST){rescueGrid();return;}
     const char *const *labels=rsLabels[rsLang];
+    if(rsScreen==RS_PASSPORT){
+        medicalPanel(labels,String("A Back     B Edit     C Language / ")+labels[0],false);
+        return;
+    }
     String title="GLYPH   /   RESCUE";
     if(rescueBeacon) {
         uint32_t elapsed=millis()-findStart;
         int left=elapsed>=6*FIND_INTERVAL?0:30-elapsed/60000UL;
         title=String("PUBLIC BEACON   /   ")+left+" min left";
     }
-    if(rsScreen==RS_PASSPORT || rsScreen==RS_FIELDS) title=String("+ MEDICAL PASSPORT   /   ")+labels[0];
+    if(rsScreen==RS_FIELDS) title=String("+ MEDICAL PASSPORT   /   ")+labels[0];
     rsLine(13,title,true);
-    if(rsScreen==RS_LIST){
-        for(int i=0;i<4;i++){
-            String row=rsRow==i?"> ":"  ";row+=rsItems[i];
-            while(row.length()<22) row+=" ";
-            if(i==0) row+=String(findStatus)+" TX:"+findSent;
-            if(i==1) row+=rescuePower?"ON":currentPowerMode==STEALTH_MODE?"STEALTH":"OFF";
-            if(i==2) row+=rescueHistory?String(trailCount)+"/12 RAM":String("OFF");
-            if(i==3) row+=medicalFilled()?"VIEW / EDIT":"SET UP";
-            rsLine(34+19*i,row,rsRow==i);
-        }
-        rsLine(117,rsRow==0 && rescueBeacon?"A Back      B STOP       C Next":"A Back      B Open       C Next");
-    }else if(rsScreen==RS_CONFIRM){
+    if(rsScreen==RS_CONFIRM){
         rsLine(34,rsItems[rsRow]);
         if(rsRow==0){
             rsLine(55,"PUBLIC LoRa: GPS + UTC + battery");
@@ -201,15 +263,6 @@ void rescueRender(){
             rsLine(89,trailInfo[pos]);
         }else rsLine(60,"Waiting for a reliable GPS fix");
         rsLine(117,"A Back     B Stop/erase     C Older");
-    }else if(rsScreen==RS_PASSPORT){
-        rsLine(31,medField(0)+" "+labels[2]+" "+medField(1));
-        u8g2Fonts.setFont(u8g2_font_5x7_tf);
-        u8g2Fonts.setCursor(3,46);u8g2Fonts.print(labels[5]);
-        u8g2Fonts.setFont(u8g2_font_6x12_tf);
-        u8g2Fonts.setCursor(52,46);u8g2Fonts.print(medField(4));
-        rescueRows(labels[3],medField(2),60);
-        rescueRows(labels[4],medField(3),82);
-        rsLine(116,"A Back      B Edit       C Language");
     }else if(rsScreen==RS_FIELDS){
         for(int i=0;i<5;i++)rsLine(32+i*17,String(labels[i+1])+"  "+medField(i),i==rsField);
         rsLine(117,"A Back      B Edit       C Next");

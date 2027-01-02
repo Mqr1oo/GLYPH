@@ -67,90 +67,85 @@ bool handleMedicalCommand(const String &cmd) {
     clean.trim();
     if (clean.length()) prefs.putString(MED_KEYS[f], clean);
     else prefs.remove(MED_KEYS[f]);
-    notifyPhone("SYS_MED:" + String(f) + ":" + clean);
+    const String stored=medField(f);
+    if(stored!=clean) notifyPhone("SYS_MED_ERR:WRITE FAILED");
+    else notifyPhone("SYS_MED:" + String(f) + ":" + stored);
     return true;
 }
 
-static int medBlock(const char *label, const String &value, int y, int maxLines) {
-    if (!value.length()) return y;
-    const int w = display.width();
-    u8g2Fonts.setFont(u8g2_font_5x7_tf);
-    u8g2Fonts.setCursor(4, y + 9);
-    u8g2Fonts.print(label);
-    u8g2Fonts.setFont(u8g2_font_6x12_tf);
-    const int left = 52;
-    const char *s = value.c_str();
-    for (int i = 0; i < maxLines && *s; i++) {
-        size_t next;
-        const size_t n = medLineLength(s, (w - left - 2) / 6, next);
-        u8g2Fonts.setCursor(left, y + 10);
-        u8g2Fonts.print(String(s).substring(0, n));
-        s += next;
-        y += 12;
-    }
-    return y + 2;
-}
-
-// Two 38-character rows fit each full 76-character field, including long words.
+// Reserve two lines even at the full 76-character limit. Use larger
+// text whenever the complete value fits, with a fixed-width fallback.
 static void rescueRows(const char *label, const String &value, int y) {
     u8g2Fonts.setFont(u8g2_font_5x7_tf);
-    u8g2Fonts.setCursor(3,y);
+    u8g2Fonts.setCursor(4,y);
     u8g2Fonts.print(label);
-    u8g2Fonts.setCursor(55,y);
-    u8g2Fonts.print(value.length()?value.substring(0,38):String("--"));
-    if(value.length()>38) {
-        u8g2Fonts.setCursor(55,y+9);
-        u8g2Fonts.print(value.substring(38));
+    if(value.length()<=32) {
+        u8g2Fonts.setFont(u8g2_font_helvB08_tf);
+        if(u8g2Fonts.getUTF8Width(value.c_str())>190) u8g2Fonts.setFont(u8g2_font_6x12_tf);
+        u8g2Fonts.setCursor(55,y+1);
+        u8g2Fonts.print(value.length()?value:String("--"));
+        return;
+    }
+    u8g2Fonts.setCursor(55,y-3);u8g2Fonts.print(value.substring(0,38));
+    if(value.length()>38){
+        u8g2Fonts.setCursor(55,y+6);u8g2Fonts.print(value.substring(38));
     }
 }
 
-static void renderRescueCard() {
-    display.fillRect(0,0,display.width(),17,GxEPD_BLACK);
+static const char *const idLabels[]={"EN","NAME","BLOOD","ALLERGY","MEDS/DX","CALL"};
+static void medicalPanel(const char *const *labels, const String &status, bool location) {
+    const String name=medField(MED_NAME), blood=medField(MED_BLOOD);
+    const String contact=medField(MED_CONTACT);
+    display.fillRoundRect(2,1,246,24,5,GxEPD_BLACK);
+    display.fillRect(11,6,5,14,GxEPD_WHITE);
+    display.fillRect(7,11,13,4,GxEPD_WHITE);
     u8g2Fonts.setForegroundColor(GxEPD_WHITE);
     u8g2Fonts.setBackgroundColor(GxEPD_BLACK);
-    u8g2Fonts.setFont(u8g2_font_6x12_tf);
-    u8g2Fonts.setCursor(4,12);
-    u8g2Fonts.print("+ MEDICAL ID");
-    u8g2Fonts.setCursor(153,12);
-    u8g2Fonts.print(batteryTrustedVoltage()>0.5f ? String("STANDBY  ")+getBatteryPercent()+"%" : String("STANDBY"));
+    u8g2Fonts.setFont(u8g2_font_helvB10_tf);
+    if(u8g2Fonts.getUTF8Width(name.c_str())>144)u8g2Fonts.setFont(u8g2_font_6x12_tf);
+    u8g2Fonts.setCursor(26,18);
+    u8g2Fonts.print(name.length()?name:String("Medical ID"));
+    if(blood.length()){
+        display.fillRoundRect(181,4,63,18,4,GxEPD_WHITE);
+        u8g2Fonts.setForegroundColor(GxEPD_BLACK);
+        u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
+        u8g2Fonts.setFont(u8g2_font_5x7_tf);
+        u8g2Fonts.setCursor(212-u8g2Fonts.getUTF8Width(labels[2])/2,11);
+        u8g2Fonts.print(labels[2]);
+        u8g2Fonts.setFont(u8g2_font_6x12_tf);
+        u8g2Fonts.setCursor(212-3*blood.length(),21);u8g2Fonts.print(blood);
+    }
     u8g2Fonts.setForegroundColor(GxEPD_BLACK);
     u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
-    u8g2Fonts.setCursor(4,29);
-    u8g2Fonts.print(medField(MED_NAME));
-    String blood=medField(MED_BLOOD);
-    if(blood.length()){
-        u8g2Fonts.setCursor(155,29);
-        u8g2Fonts.print(String("BLOOD ")+blood);
-    }
-    String contact=medField(MED_CONTACT);
-    u8g2Fonts.setCursor(4,43);
-    u8g2Fonts.print(String("CALL   ")+(contact.length()?contact:String("--")));
-    display.drawFastHLine(3,47,244,GxEPD_BLACK);
-    rescueRows("ALLERGY",medField(MED_ALLERGY),56);
-    rescueRows("MEDS/DX",medField(MED_CONDITION),75);
-    display.drawFastHLine(3,88,244,GxEPD_BLACK);
+    u8g2Fonts.setFont(u8g2_font_5x7_tf);
+    u8g2Fonts.setCursor(4,39);u8g2Fonts.print(labels[5]);
+    u8g2Fonts.setFont(u8g2_font_helvB10_tf);
+    if(u8g2Fonts.getUTF8Width(contact.c_str())>190)u8g2Fonts.setFont(u8g2_font_6x12_tf);
+    u8g2Fonts.setCursor(50,40);u8g2Fonts.print(contact.length()?contact:String("--"));
+    display.drawFastHLine(4,45,242,GxEPD_BLACK);
+    rescueRows(labels[3],medField(MED_ALLERGY),58);
+    rescueRows(labels[4],medField(MED_CONDITION),location?78:84);
+    display.drawFastHLine(4,location?87:99,242,GxEPD_BLACK);
     u8g2Fonts.setFont(u8g2_font_6x12_tf);
-    u8g2Fonts.setCursor(4,102);
-    String fix(fieldFix);
-    int split=fix.indexOf(' ',5);
-    if(split<=5) {
-        u8g2Fonts.print("LAST GPS   NO VALID FIX");
+    if(!location){
+        u8g2Fonts.setCursor(5,115);u8g2Fonts.print(status);
         return;
     }
-    u8g2Fonts.print(String("LAST GPS   ")+fix.substring(5,split));
+    String fix(fieldFix);
+    int split=fix.length()>5?fix.indexOf(' ',5):-1;
+    u8g2Fonts.setCursor(4,101);
+    u8g2Fonts.print(split>5?String("LAST GPS  ")+fix.substring(5,split):String("LAST GPS  NO VALID FIX"));
     u8g2Fonts.setFont(u8g2_font_5x7_tf);
-    u8g2Fonts.setCursor(4,116);
-    u8g2Fonts.print(fix.substring(split+1)+" UTC  "+fixInfo);
+    u8g2Fonts.setCursor(4,111);
+    if(split>5)u8g2Fonts.print(fix.substring(split+1)+" UTC");
+    u8g2Fonts.setCursor(4,120);
+    if(split>5)u8g2Fonts.print(fixInfo);
+    u8g2Fonts.setCursor(245-5*status.length(),116);u8g2Fonts.print(status);
 }
 
 // English labels on purpose: whoever finds it may not read the owner's language.
 void renderMedical() {
-    const int w = display.width();
     display.fillScreen(GxEPD_WHITE);
-    if(currentState==STANDBY_MODE && standbyMedical && standbyGps && !battEmptyOnScreen) {
-        renderRescueCard();
-        return;
-    }
     if(currentState==PAGE_MEDICAL && medicalPrompt && !battEmptyOnScreen) {
         u8g2Fonts.setForegroundColor(GxEPD_BLACK);
         u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
@@ -166,49 +161,9 @@ void renderMedical() {
         u8g2Fonts.print(standbyMedical && !standbyGps?"A: Cancel   C: Add last GPS":"A: Cancel   C: Card only");
         return;
     }
-    display.fillRect(0, 0, w, 28, GxEPD_BLACK);
-    display.fillRect(12, 5, 6, 18, GxEPD_WHITE);        // the cross
-    display.fillRect(6, 11, 18, 6, GxEPD_WHITE);
-    u8g2Fonts.setForegroundColor(GxEPD_WHITE);
-    u8g2Fonts.setBackgroundColor(GxEPD_BLACK);
-    String name = medField(MED_NAME);
-    if (!name.length()) name = myName;
-    u8g2Fonts.setFont(u8g2_font_helvB12_tf);
-    const String blood = medField(MED_BLOOD);
-    const int bloodW = blood.length() ? u8g2Fonts.getUTF8Width(blood.c_str()) + 10 : 0;
-    if (u8g2Fonts.getUTF8Width(name.c_str()) > w - 40 - bloodW) u8g2Fonts.setFont(u8g2_font_helvB08_tf);
-    const bool sleeping = currentState == STANDBY_MODE && !battEmptyOnScreen;
-    const bool location = battEmptyOnScreen && showLastFix && fieldFix[0];
-    u8g2Fonts.setCursor(32, (location || sleeping) ? 16 : 19);
-    u8g2Fonts.print(name);
-    if (sleeping) {
-        u8g2Fonts.setFont(u8g2_font_5x7_tf);
-        u8g2Fonts.setCursor(32,26);
-        u8g2Fonts.print("STANDBY");
-        if (batteryTrustedVoltage()>0.5f) u8g2Fonts.print(String("   BAT ")+getBatteryPercent()+"%");
-    }
-    if (location) {
-        display.fillRect(0,20,w,8,GxEPD_WHITE);
-        u8g2Fonts.setForegroundColor(GxEPD_BLACK);
-        u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
-        u8g2Fonts.setFont(u8g2_font_5x7_tf);
-        u8g2Fonts.setCursor(3,27);
-        u8g2Fonts.print(fieldFix);
-    }
-    if (bloodW) {
-        u8g2Fonts.setFont(u8g2_font_helvB12_tf);
-        display.fillRoundRect(w - bloodW - 4, location ? 0 : 4, bloodW, 20, 4, GxEPD_WHITE);
-        u8g2Fonts.setForegroundColor(GxEPD_BLACK);
-        u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
-        u8g2Fonts.setCursor(w - bloodW + 1, location ? 16 : 19);
-        u8g2Fonts.print(blood);
-    }
-    u8g2Fonts.setForegroundColor(GxEPD_BLACK);
-    u8g2Fonts.setBackgroundColor(GxEPD_WHITE);
-    if(location) { u8g2Fonts.setFont(u8g2_font_5x7_tf);u8g2Fonts.setCursor(3,36);u8g2Fonts.print(lastDetail); }
-    int y = medBlock("ALLERGY", medField(MED_ALLERGY), location?39:31, 3);
-    y = medBlock("MEDICAL", medField(MED_CONDITION), y, location?2:3);
-    // Whom to call keeps its place at the bottom, however long the rest is.
-    display.drawLine(0, GLASS_H - 15, w, GLASS_H - 15, GxEPD_BLACK);
-    medBlock("CALL", medField(MED_CONTACT), GLASS_H - 14, 1);
+    const bool sleeping=currentState==STANDBY_MODE && !battEmptyOnScreen;
+    const bool location=battEmptyOnScreen ? showLastFix : sleeping && standbyMedical && standbyGps;
+    String status=battEmptyOnScreen ? "LOW BATTERY" : sleeping ? "STANDBY" : "A Back                   C Standby";
+    if(sleeping && batteryTrustedVoltage()>0.5f) status+="  "+String(getBatteryPercent())+"%";
+    medicalPanel(idLabels,status,location);
 }

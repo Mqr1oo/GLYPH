@@ -28,6 +28,7 @@ static String    wotaUrl;
 static uint32_t  wotaStarted   = 0;
 static uint32_t  wotaTotal     = 0;
 static uint32_t  wotaGot       = 0;
+static uint32_t  wotaLastData = 0, wotaLastReport = 0;
 static int       wotaLastPct   = -1;
 
 // SHA-256 the phone read from firmware.json, or empty when it sent none.
@@ -228,6 +229,7 @@ static void wotaBeginDownload() {
     wotaHttp->setTimeout(15000);
     wotaHttp->setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
     wotaHttp->addHeader("Cache-Control", "no-cache");
+    wotaHttp->addHeader("Accept-Encoding", "identity");
 
     int code = wotaHttp->GET();
     if (code != HTTP_CODE_OK) {
@@ -263,6 +265,7 @@ static void wotaBeginDownload() {
 
     wotaTotal = (uint32_t)len;
     wotaGot   = 0;
+    wotaLastData = wotaLastReport = millis();
     wotaState = WOTA_DOWNLOADING;
     notifyPhone("SYS_WOTA_SIZE:" + String(wotaTotal));
 }
@@ -294,7 +297,9 @@ void serviceWifiOta() {
             return;
         }
         if (millis() - wotaStarted > WOTA_JOIN_TIMEOUT_MS) {
-            abortWifiOta("COULD NOT JOIN THE NETWORK");
+            const auto status = WiFi.status();
+            abortWifiOta(status==WL_NO_SSID_AVAIL ? "NETWORK NOT FOUND" :
+                         status==WL_CONNECT_FAILED ? "JOIN FAILED" : "COULD NOT JOIN THE NETWORK");
         }
         return;
     }
@@ -319,12 +324,14 @@ void serviceWifiOta() {
         if (n <= 0) break;
         if (Update.write(buf, n) != (size_t)n) { abortWifiOta(Update.errorString()); return; }
         mbedtls_sha256_update(&wotaSha, buf, (size_t)n);
+        wotaLastData = millis();
         wotaGot += n;
         budget  -= n;
     }
 
     const int pct = wotaTotal ? (int)((uint64_t)wotaGot * 100 / wotaTotal) : 0;
-    if (wotaLastPct < 0 || pct / 5 > wotaLastPct / 5) {
+    if (wotaLastPct < 0 || pct / 5 > wotaLastPct / 5 || millis()-wotaLastReport >= 10000UL) {
+        wotaLastReport = millis();
         wotaLastPct = pct;
         notifyPhone("SYS_WOTA:" + String(pct));
     }
@@ -357,6 +364,10 @@ void serviceWifiOta() {
     // The connection died mid-file: stop rather than wait forever.
     if (!wotaHttp->connected() && wotaGot < wotaTotal) {
         abortWifiOta("CONNECTION LOST");
+        return;
+    }
+    if (millis()-wotaLastData >= 45000UL) {
+        abortWifiOta("WIFI STALLED");
         return;
     }
     if (millis() - wotaStarted > WOTA_TOTAL_TIMEOUT_MS) {

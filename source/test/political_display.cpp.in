@@ -68,12 +68,13 @@ struct Display{
     void fillCircle(int x,int y,int r,int c){printf("dot %d %d %d %d\n",x,y,r,c);}
     void drawCircle(int x,int y,int r,int c){printf("ring %d %d %d %d\n",x,y,r,c);}
     void fillRect(int x,int y,int w,int h,int c){printf("box %d %d %d %d %d\n",x,y,w,h,c);}
-    void fillRoundRect(int x,int y,int w,int h,int,int c){fillRect(x,y,w,h,c);}
+    void fillRoundRect(int x,int y,int w,int h,int r,int c){printf("round %d %d %d %d %d %d\n",x,y,w,h,r,c);}
+    void drawRoundRect(int x,int y,int w,int h,int r,int c){printf("outline %d %d %d %d %d %d\n",x,y,w,h,r,c);}
     void drawRect(int,int,int,int,int){}
 }display;
 struct Fonts{
     int x,y,color,font;
-    int getUTF8Width(const char*s){return (font<=2?5:7)*strlen(s);}
+    int getUTF8Width(const char*s){return (font<=2?5:font==4?8:7)*strlen(s);}
     void setFont(int n){font=n;}
     void setForegroundColor(int c){color=c;}
     void setBackgroundColor(int){}
@@ -218,7 +219,7 @@ int main(int argc,char**argv){
     }else if(atoi(argv[1])==1){
         if(fixTest)fieldFix="LAST 45.66000,25.60000 2027-01-02 14:36Z";
         display.fillScreen(GxEPD_WHITE);
-        renderRescueCard();
+        medicalPanel(idLabels,"STANDBY  100%",true);
     }else if(atoi(argv[1])==0){
         currentLang=fixTest?0:1;
         envAt=sdDetected?0u-1000u:0u-40000u;

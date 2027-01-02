@@ -425,7 +425,16 @@ const server = http
       await p.evaluate(()=>rx("SYS_FIELD:1|1|1|-1|1|3.51|0|0|1|1"));
       assert(await p.isChecked("#sw-reserve"));
       await p.evaluate(async () => {
+        rx("SYS_PWR:0");
         await setPwr("ECO",1);
+        if(fieldEl("pwr-eco").classList.contains("active"))throw Error("unconfirmed power mode");
+        rx("SYS_PWR:1");
+        if(!fieldEl("pwr-eco").classList.contains("active"))throw Error("missing power confirmation");
+        fieldEl("inp-team").value="Test";
+        await saveTeam();
+        if(!teamCheck)throw Error("unconfirmed team");
+        rx("SYS_TEAMNAME:Test");
+        if(teamCheck || currentTeam!=="Test")throw Error("missing team confirmation");
         devRoute={name:"Test",file:"route.kml"};
         updateReturnButtons();
         toggleBoardTrail();
@@ -547,6 +556,67 @@ const server = http
         startDirectMessage("!00000001");
         await sendQuick("OK");
         if (!lines.includes("/dm !00000001 OK")) throw Error("legacy");
+      });
+      await p.evaluate(async () => {
+        const assert=(ok,why)=>{if(!ok)throw Error(why)};
+        // A delayed initial read must not overwrite edits or cause blank writes.
+        openMedical(true);
+        const input=document.getElementById("med-4");
+        input.value="Test 1234";
+        input.dispatchEvent(new Event("input",{bubbles:true}));
+        rx("SYS_MED:4:old");
+        assert(input.value==="Test 1234","delayed medical read overwrote draft");
+        const from=lines.length;
+        const waitRead=async()=>{
+          for(let i=0;i<80 && !medCheck;i++)await new Promise(r=>setTimeout(r,10));
+          assert(medCheck,"no medical read-back requested");
+        };
+        let saving=saveMedical();
+        await waitRead();
+        rx("SYS_MED:4:Test 1234");
+        rx("SYS_MED_END");
+        await saving;
+        assert(!fieldEl("med-open").classList.contains("hidden"),"incomplete read accepted");
+        saving=saveMedical();
+        await waitRead();
+        ["Alex","A+","Test","Example","Test 1234"].forEach((value,i)=>rx("SYS_MED:"+i+":"+value));
+        rx("SYS_MED_END");
+        await saving;
+        assert(fieldEl("med-open").classList.contains("hidden"),"complete read rejected");
+        assert(!lines.slice(from).some(x=>/^CMD_MED:[0-3]:/.test(x)),"untouched medical field sent");
+        assert(!lines.includes("CMD_MEDSHOW"),"unexpected public display");
+        assert(compareVersions("02.01.27.9","02.01.27.10")===-1,"build comparison");
+        rx("SYS_VER:02.01.27.9");
+        rx("SYS_OTASLOT:1|1966080|2");
+        rx("SYS_BUF:120");
+        const realFetch=window.fetch, visited=[];
+        const meta={version:"02.01.27.11",app_size:1890608,app_sha256:"a".repeat(64)};
+        siteFirmware={...meta,version:"02.01.27.9"};
+        window.fetch=async (u,o)=>{
+          visited.push(u);
+          if(String(u).includes("github.io"))throw Error("offline");
+          return o.method==="HEAD"?new Response(null,{status:200}):new Response(JSON.stringify(meta));
+        };
+        try {
+          await updateFromSite();
+          assert(pendingFirmware?.version===meta.version,"stale manifest");
+          assert(visited.some(u=>u.includes("workers.dev")),"metadata fallback");
+          assert(pendingFirmware.url.endsWith("/aaaaaaaaaaaa.bin"),"unversioned image");
+          assert(pendingFirmware.url.includes("workers.dev"),"failed to use mirror");
+          fieldEl("confirm-btn").click();
+          fieldEl("wifi-ssid").value="Test";
+          fieldEl("wifi-pass").value="";
+          await startWifiUpdate();
+          assert(lines.some(x=>x.startsWith("CMD_WOTA2N:")),"network frame");
+          assert(lines.some(x=>x.startsWith("CMD_WOTA2:") && x.endsWith(meta.app_sha256)),"digest frame");
+          rx("SYS_WOTA_SIZE:1890608");
+          rx("SYS_WOTA:5");
+          assert(ota.total===1890608 && ota.pct===5,"BLE progress parsing");
+          armOtaTimeout(1);
+          await new Promise(r=>setTimeout(r,50));
+          assert(ota && !lines.includes("CMD_WOTAABORT"),"silent transfer was aborted");
+          closeOtaBar();
+        } finally {window.fetch=realFetch;}
       });
       await p.evaluate(() => {
         ota = { pct: 0 };

@@ -7,10 +7,10 @@
     "app_sha256  checked by the device before it switches to a downloaded image",
     "built       publication date, YYYY-MM-DD"
   ],
-  "version": "02.01.27.10",
+  "version": "02.01.27.11",
   "size": 4194304,
-  "app_size": 1888816,
-  "app_sha256": "dc14b0e23eff9c5b0f2a0f2d53d4c91252570a43e226c52df5be225b7ba1ee1e",
+  "app_size": 1889664,
+  "app_sha256": "c1bde3e1a217a60516c41869243ada46a7779344759e2bbff64b243da3536d04",
   "built": "2027-01-02",
-  "notes": "Standalone Rescue menu: timed public Find Me, Rescue Mode, Last Seen and Medical Passport with on-device editing."
+  "notes": "Rescue icon grid, redesigned Medical ID, verified medical saves and Wi-Fi download diagnostics."
 }
