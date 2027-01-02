@@ -21,7 +21,75 @@ void tripBegin() {
             pinned[i]=fabs(pins[i].lat)<=90 && fabs(pins[i].lon)<=180;
     }
 }
+// Inspect the cached KML one small step per main loop, yielding to radio and SOS.
+// Crossing a tile corner checks both adjacent cells conservatively.
+static int auditIndex=0, auditStep=0, auditState=0;
+static int auditX=-999,auditY=-999;
+static char missingTile[20]="";
+void resetMapAudit() {
+    auditIndex=auditStep=auditState=0;
+    auditX=auditY=-999;
+    missingTile[0]=0;
+}
+static bool inspectArea(int i,int j) {
+    if(i< -120 || i>=300 || j<120 || j>=340) {
+        strcpy(missingTile,"Outside Europe"); return false;
+    }
+    const int X=(int)floor(i/40.)*10,Y=(j/40)*10;
+    char path[40];
+    snprintf(path,sizeof(path),"/GLYPH/N%02d%c%03d.GLA",Y,X<0?'W':'E',abs(X));
+    const int k=(j-Y*4)*40+i-X*4;
+    acquireSD();
+    File file=SD.open(path,FILE_READ);
+    uint8_t buf[256];
+    uint32_t off[2];
+    bool ok=file && file.read(buf,8)==8 && !memcmp(buf,"GLA1",4) &&
+        glcI16(buf+4)==Y && glcI16(buf+6)==X && file.seek(8+k*4) &&
+        file.read((uint8_t*)off,8)==8 && atlasRange(off[0],off[1],file.size()) && file.seek(off[0]);
+    if(ok) {
+        for(uint32_t n=off[1]-off[0]; n;) {
+            size_t chunk=n>sizeof(buf)?sizeof(buf):n;
+            if(file.read(buf,chunk)!=chunk) { ok=false; break; }
+            n-=chunk;
+        }
+    }
+    if(file) file.close();
+    if(!ok) snprintf(missingTile,sizeof(missingTile),"%s",path+7);
+    return ok;
+}
+static void auditRoute() {
+    if(!kmlCacheValid || !currentKmlOverlay.length() || !sdDetected || kmlCachePointCount<2) {
+        if(auditState) {resetMapAudit(); tripReport();}
+        return;
+    }
+    if(auditState<0 || auditState==2 || fileTransferBusy() || uploadBusy() ||
+       wifiOtaBusy() || sosArmed() || currentState==STANDBY_MODE || simActive) return;
+    if(!auditState) { auditState=1; tripReport(); }
+    const auto &b=kmlCachePoints[auditIndex];
+    const bool start=!auditIndex || b.newSegment;
+    const auto &a=kmlCachePoints[start?auditIndex:auditIndex-1];
+    double dx=b.lon-a.lon,dy=b.lat-a.lat;
+    if(!(fabs(dx)<=180 && fabs(dy)<=180 && fabs(b.lat)<=90 && fabs(b.lon)<=180)) {
+        auditState=-1; strcpy(missingTile,"Check KML");
+    } else {
+        const int steps=1+(int)(fmax(fabs(dx),fabs(dy))*10);
+        double t=(double)(++auditStep)/steps;
+        int x=floor((a.lon+t*dx)*4), y=floor((a.lat+t*dy)*4);
+        if(x!=auditX || y!=auditY) {
+            if(!inspectArea(x,y) || (!start && auditX!=x && auditY!=y &&
+               (!inspectArea(x,auditY) || !inspectArea(auditX,y)))) auditState=-1;
+            auditX=x; auditY=y;
+        }
+        if(auditStep>=steps) { auditStep=0; auditIndex++; }
+        if(auditState==1 && auditIndex>=kmlCachePointCount) auditState=2;
+    }
+    if(auditState!=1) {
+        if(currentState==PAGE_TRIP) requestUIUpdate=true;
+        tripReport();
+    }
+}
 static void tripCheck() {
+    resetMapAudit();
     cardResult=0;
     if(!sdDetected || fileTransferBusy() || uploadBusy() || sosArmed()) return;
     acquireSD();
@@ -51,18 +119,25 @@ void tripReport() {
         tripAlert?tripPage:0,testResult,isRecording?(int)((millis()-recStartedMs)/60000UL):-1,
         (int)pinned[0]+pinned[1]+pinned[2]);
     notifyPhone(b);
+    delay(BLE_NOTIFY_GAP_MS);
+    const bool pin=keepAck && pinned[3] && lastAckAt && !simActive;
+    snprintf(b,sizeof(b),"SYS_TRAIL:%d|%s|%ld|%.5f|%.5f",auditState,missingTile,
+        pin?(long)((millis()-lastAckAt)/1000UL):-1L,
+        pin?pins[3].lat:0.,pin?pins[3].lon:0.);
+    notifyPhone(b);
 }
 void tripAck(uint32_t counter,bool team) {
     if(team && testSent && counter==testCounter && millis()-testAt<=60000UL) {
         testSent=false; testResult=2;
     }
     lastAckAt=millis();
-    pinned[3]=keepAck && tripFix();
+    pinned[3]=keepAck && tripFix() && !simActive;
     if(pinned[3]) getGpsPosition(pins[3].lat,pins[3].lon);
     if(currentState==PAGE_TRIP || currentState==PAGE_MAP) requestUIUpdate=true;
     tripReport();
 }
 void tripTick() {
+    auditRoute();
     const uint32_t now=millis();
     if(!sdDetected) cardResult=0;
     if(lastAckAt && now-lastAckAt>86400000UL) {
@@ -188,7 +263,8 @@ void tripRender() {
         row(1,tripFix()?"GPS  OK":"GPS  Check fix");
         row(2,!sdDetected?"SD   Missing":cardResult==1?"SD   Read/write OK":cardResult<0?"SD   Error":"SD   Not tested");
         row(3,tripRadio()?"LoRa On / C for test":"LoRa OFF");
-        row(4,imu_ok?"IMU  Detected":"IMU  Missing");
+        row(4,auditState<0?String("Map missing: ")+missingTile:auditState==2?String("EU route cells readable"):
+            auditState==1?String("Checking EU route..."):String("EU map: load KML + SD"));
     } else if(tripPage==1) {
         row(0,testResult==2?"Team ACK":testSent?"Waiting up to 60s":testResult==-1?"No ACK in 60s":testResult==-2?"Queue failed":"Test the link");
         row(1,"B sends RADIO TEST to team");
@@ -208,6 +284,10 @@ void tripRender() {
         row(1,lightLeft==-2?"Sunset unavailable":lightLeft==-1?"Sun below horizon":"Sunset ~"+String(lightLeft)+" min");
         row(2,isRecording?"Elapsed "+String((millis()-recStartedMs)/60000UL)+" min + 30 min":"Flat horizon estimate");
         row(3,(!batteryCharging() && !batSettling && batAvgV>0.5f && batteryShownPercent()<=20)?"Battery at reserve":fieldDrain.minutes<0?"Reserve time unknown":"To 20% ~"+String(fieldDrain.minutes)+" min");
+        if(isRecording && fieldDrain.minutes>=0 && !batteryCharging() && !batSettling && batteryShownPercent()>20) {
+            int m=fieldDrain.minutes-(int)((millis()-recStartedMs)/60000UL)-30;
+            row(4,String("Return margin ")+(m>0?"+":"")+String(m)+" min");
+        }
     } else if(tripPage==9) {
         row(0,"Are you OK?"); row(1,"B confirms locally");
         row(2,"Hold B+C for radio SOS"); row(3,"No SOS from fall check");

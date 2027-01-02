@@ -63,3 +63,5 @@ Questions or requests: [open an issue](https://github.com/Mqr1oo/GLYPH/issues) o
 glyph.system@gmail.com.
 
 Anyone nearby can read the medical card on e-paper during opt-in standby or after a controlled low-battery shutdown with saved details. The image may persist without power.
+
+The optional radio pin shares your position at acknowledgement with the paired phone until disconnect. The board keeps it in RAM for up to 24 hours. Help drafts include location when available. Sending to a public channel shares that information publicly.

@@ -1291,3 +1291,11 @@ body:has(#tab-comms.active) #sec-badge{display:none}
 .atlas-link svg{width:24px;color:#a6c1ff}
 #atlas-europe small,#med-idle-row small{display:block;color:var(--ink-2);font-size:12px;font-weight:450;margin-top:4px;line-height:1.45}
 #atlas-europe small a{color:inherit}
+
+#help-sheet label{display:block;color:var(--ink-2);margin-top:12px}
+#help-sheet .input-box{display:block;margin-top:6px;padding:8px 12px;color:var(--ink);background:#102040}
+#help-preview,#drill-prompt{font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+#drill h2{color:#ffcb77}
+#help-sheet #help-chat,#drill #drill-next,#ack-place{background:#2755d7;color:white}
+#ack-place{width:100%;margin-top:8px;border-radius:14px;min-height:44px;font-weight:600}
+#help-sheet button:disabled{opacity:.5}

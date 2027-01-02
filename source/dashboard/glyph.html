@@ -606,6 +606,7 @@
     <section class="group hidden" id="card-trip">
       <div class="group-head"><span>Field check</span></div>
       <div class="card" id="trip-summary"></div>
+      <button id="ack-place" class="hidden" onclick="showAckPlace()">Last radio contact</button>
     </section>
     <section class="group hidden" id="card-field">
       <div class="group-head"><span>Field tools</span></div>
@@ -1067,7 +1068,34 @@
   <p>Hold <b>B + C</b> on GLYPH for SOS.</p>
   <button class="danger-btn" id="rescue-send" onclick="this.parentNode.close();confirmSOS()">Broadcast SOS…</button>
   <small id="rescue-link"></small><small id="rescue-target"></small>
+  <div class="field-line">
+    <button id="help-draft" onclick="openHelpDraft()">RO / EN message</button>
+    <button id="help-test" onclick="openDrill()">Practice</button>
+  </div>
   <button id="rescue-med" onclick="this.parentNode.close();showMedical()">Medical card</button>
+</dialog>
+<dialog id="help-sheet" class="field-sheet">
+  <button class="link-btn" onclick="this.parentNode.close()">Close</button>
+  <h2>Help message</h2>
+  <label>Situation<select class="input-box" id="help-case" onchange="previewHelp()">
+    <option value="0">Need help</option><option value="1">Lost</option>
+    <option value="2">Injury</option><option value="3">Stranded</option>
+    <option value="4">Fire</option><option value="5">Flood</option>
+  </select></label>
+  <label>People<input class="input-box" id="help-count" type="number" inputmode="numeric" min="1" max="999" step="1" oninput="previewHelp()" placeholder="How many?"></label>
+  <p id="help-preview"></p>
+  <small id="help-to"></small>
+  <button id="help-chat" onclick="stageHelp()">Review in Messages</button>
+  <button id="help-copy" onclick="copyText(fieldEl('help-preview').textContent,'Copied')">Copy</button>
+  <small>One message only. Does not start radio SOS or call 112.</small>
+</dialog>
+<dialog id="drill" class="field-sheet">
+  <button class="link-btn" onclick="this.parentNode.close()">Exit</button>
+  <h2>TEST / Practice</h2>
+  <small>Phone simulation only. No test transmission. Real hardware buttons and timers stay live.</small>
+  <p id="drill-prompt"></p>
+  <button id="drill-next" onclick="stepDrill()"></button>
+  <button onclick="this.parentNode.close();openRescue()">Real emergency options</button>
 </dialog>
 <dialog id="destinations" class="field-sheet picker">
   <button class="link-btn" onclick="this.closest('dialog').close()">Close</button>

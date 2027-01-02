@@ -467,6 +467,7 @@ function handleIncomingData(event) {
         boardHeading=isConnected && /^SYS_MAG:[0-9]{1,3}$/.test(val) && deg<360 ? {deg,at:Date.now()} : null;
         updateField(); return;
     }
+    if (val.startsWith("SYS_TRAIL:")) { receiveTrail(val.slice(10)); return; }
     if (val.startsWith("SYS_GUARD:")) { receiveTrip(val.slice(10)); return; }
     if (val.startsWith("SYS_FIELD:")) { receiveField(val.slice(10)); return; }
     if (val === 'SYS_ENV_NONE') { clearClimate(); return; }
@@ -651,6 +652,7 @@ function handleIncomingData(event) {
     // ---- starea SOS ----
     if (val.startsWith("SYS_SOS:")) {
         const p = val.substring(8).split('|');
+        if(Number(p[0])>0) closeExercises();
         setSosState(parseInt(p[0], 10), p[1] || '');
         return;
     }

@@ -7,10 +7,10 @@
     "app_sha256  checked by the device before it switches to a downloaded image",
     "built       publication date, YYYY-MM-DD"
   ],
-  "version": "02.01.27.4",
+  "version": "02.01.27.5",
   "size": 4194304,
-  "app_size": 1817632,
-  "app_sha256": "afabba8c54a5360478d6e603a3ab7ad5d293d33ec2d4eabf3bd63fb83e99141a",
+  "app_size": 1820048,
+  "app_sha256": "116a24990e2838ede5f6c02afda67d8376ed096b3e61f6f4d0f4577ded022c4f",
   "built": "2027-01-02",
-  "notes": "Europe atlas, political map and Romania roads on microSD, on-device magnetic compass calibration and optional medical card during standby."
+  "notes": "Automatic Europe route cell checks, opt-in last radio ACK location and battery return margin."
 }

@@ -1,8 +1,8 @@
-# GLYPH în teren · 02.01.27.4
+# GLYPH în teren · 02.01.27.5
 
 ## Instalare
 
-Instalează [GLYPH 1.3.2](https://github.com/Mqr1oo/GLYPH/releases/latest) și pornește aplicația cu internet. După descărcarea actualizării, redeschide-o. Verifică versiunea 02.01.27.4 înainte să instalezi firmware-ul prin USB. Dacă apare vechiul ecran de activare, poți folosi direct [instalatorul USB](https://mqr1oo.github.io/GLYPH_/flasher/) de pe calculator.
+Instalează [GLYPH 1.3.2](https://github.com/Mqr1oo/GLYPH/releases/latest) și pornește aplicația cu internet. După descărcarea actualizării, redeschide-o. Verifică versiunea 02.01.27.5 înainte să instalezi firmware-ul prin USB. Dacă apare vechiul ecran de activare, poți folosi direct [instalatorul USB](https://mqr1oo.github.io/GLYPH_/flasher/) de pe calculator.
 
 ## Teren pe e-paper
 
@@ -41,7 +41,7 @@ Deschide BUSOLA din meniul principal. A revine la meniu. Nordul este sus pe cadr
 
 ## Date de la sateliți, fără internet
 
-În Home, apasă cadranul pentru direcția de deplasare și precizie. Altitudinea apare cu poziție 3D și firmware 02.01.27.4. PDOP descrie geometria sateliților folosiți. Un număr mai mic este mai favorabil. Estimarea până la apus folosește poziția și ceasul telefonului, după [metoda NOAA](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF). Relieful poate scurta lumina disponibilă.
+În Home, apasă cadranul pentru direcția de deplasare și precizie. Altitudinea apare cu poziție 3D și firmware 02.01.27.5. PDOP descrie geometria sateliților folosiți. Un număr mai mic este mai favorabil. Estimarea până la apus folosește poziția și ceasul telefonului, după [metoda NOAA](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF). Relieful poate scurta lumina disponibilă.
 
 Receptorul [SAM-M8Q](https://www.u-blox.com/en/product/sam-m8q-module) primește date GNSS. GLYPH transmite mesajele prin LoRa terestru. Nu există un serviciu de SOS prin satelit în această versiune.
 
@@ -96,13 +96,13 @@ Opțiunile 2, 3 și 8 se activează separat în Settings → Safety → Field to
 7. **Verificare radio înainte de traseu** — două noduri schimbă un mesaj de probă și raportează ora, semnalul și numărul de retransmisii.
 8. **Jurnal de condens** — pe microSD, climate.csv include temperatura, umiditatea, punctul de rouă și bateria la circa 5 minute de funcționare, fără coordonate. Vezi Files → SD card → Trends. Marja ≤2 °C este un indiciu orientativ. Senzorul măsoară aerul din carcasă, nu apa de pe componente.
 
-## Idei pentru versiunile viitoare
+## Cinci instrumente pentru teren
 
-- **Ultimul contact**. Marchează pe traseu locul și ora ultimei confirmări primite de la un coleg. Păstrează reperul local, fără a promite acoperire radio.
-- **Test de card**. Verifică înainte de plecare dacă fișierele pentru traseul ales se pot citi pe tot parcursul lui.
-- **Rezervă pentru retur**. Compară consumul observat pe drum cu durata estimată a revenirii. Ascunde estimarea când nu există suficiente măsurători.
-- **Mesaj de ajutor bilingv**. Pregătește local coordonatele, ora ultimei poziții, numărul de persoane și textul ales. Cere confirmare înainte de trimitere.
-- **Antrenament offline**. Simulează pașii unei alerte cu transmisia radio dezactivată și ecran marcat TEST.
+1. **Ultimul contact radio**. Pe GLYPH, Field / Teren, apasă C de două ori pentru RADIO PIN, apoi B pentru ON. După o confirmare radio cu GPS valid, deschide Settings > Safety > Last ACK on map. Reperul arată poziția ta la confirmare. Nu indică unde este colegul sau dacă mai ai acoperire. Dispare la oprire, la dezactivare sau după 24 h. Telefonul elimină reperul la deconectare.
+2. **Control automat al hărții**. Încarcă traseul KML pe aparat. Field > CHECK verifică celulele GLA parcurse de traseul din memoria aparatului. B repetă testul. Dacă vezi un nume de fișier, recopiază-l din GLYPH-Europe.zip. Testul verifică citirea datelor, nu exactitatea terenului, străzile GLR, zonele laterale sau secțiunile lipsă din KML.
+3. **Marjă pentru retur**. Pornește înregistrarea la plecare. Field > RETURN și Settings > Safety afișează minutele estimate până la 20% minus durata deja înregistrată minus 30 min. O valoare negativă indică un deficit. Estimarea presupune consum și timp similare la retur. Necesită minimum 30 minute și o scădere de 4 puncte procentuale.
+4. **Mesaj bilingv**. Alege destinatarul în Messages. SOS > RO / EN message, alege situația și numărul de persoane, apoi verifică mesajul și destinatarul. Ora UTC vine de la telefon. LAST indică o poziție veche. Trimite manual din Messages. Pe canalul public coordonatele devin publice. Este un mesaj unic, independent de alerta repetată.
+5. **Exercițiu**. SOS > Practice folosește coordonate fictive pe telefon. Urmează pașii până la Stop simulation. Nu apăsa B+C pe aparat. Comenzile fizice și temporizatoarele reale rămân active.
 
 ## Cât ține bateria ta?
 

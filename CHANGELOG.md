@@ -1,5 +1,15 @@
 # What's new in GLYPH
 
+## Firmware 02.01.27.5 and Android 1.3.2 update
+
+### Field tools in 02.01.27.5
+
+- Field > RADIO PIN enables a temporary map pin at your own position when an acknowledgement arrives. Open Settings > Safety > Last ACK on map. Coverage can change.
+- Load a KML on GLYPH to check readability of European GLA cells along the cached route. Field > CHECK repeats the test. Independent GLR streets are outside its scope.
+- Field > RETURN estimates minutes to 20% minus elapsed recording time and 30 minutes. Consumption and return time may vary.
+- SOS > RO / EN message prepares a bilingual draft. Confirm the recipient, position and UTC time before sending in Messages.
+- SOS > Practice simulates an alert on the phone without transmitting. Physical SOS controls and real timers remain live.
+
 ## Firmware 02.01.27.4 and Android 1.3.2 update
 
 ### Offline maps on e-paper

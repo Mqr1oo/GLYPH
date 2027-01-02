@@ -18,7 +18,7 @@ Everything you need to get from the box to the trail.
 
 1. **Install the app**: download `GLYPH-x.y.z.apk` from
    [Releases](https://github.com/Mqr1oo/GLYPH/releases/latest) and open it on your Android phone.
-   Launch online and reopen after the 1.3.2 update downloads. Check for firmware 02.01.27.4.
+   Launch online and reopen after the 1.3.2 update downloads. Check for firmware 02.01.27.5.
 2. **Install the firmware**: the app opens on the *Install firmware* screen. Plug GLYPH into the
    phone with a USB-C data cable and tap
    **Install**. GLYPH restarts after about a minute.
@@ -157,3 +157,11 @@ Still stuck? [Open an issue](https://github.com/Mqr1oo/GLYPH/issues).
 Download [Europe](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Europe.zip) and [Romania streets](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.27.4/GLYPH-Romania.zip). Merge both GLYPH folders at the FAT32 card root with 1 GB free. Press B in Map for 200M and 1KM streets without names, 5KM and 20KM main roads and relief, or EUROPE, POLITICAL and CITIES. W and H mark reported water points and huts. Access and water quality are unverified. GEBCO 2025 via GMT, Natural Earth and [(c) OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0 for OSM data.
 
 In Compass press C, rotate flat clockwise once, press B, then point the top to known north and press B. In Settings > Safety > Medical card enable Show in standby to leave your details visible while idle.
+
+### Field tools in 02.01.27.5
+
+- Field > RADIO PIN enables a temporary map pin at your own position when an acknowledgement arrives. Open Settings > Safety > Last ACK on map. Coverage can change.
+- Load a KML on GLYPH to check readability of European GLA cells along the cached route. Field > CHECK repeats the test. Independent GLR streets are outside its scope.
+- Field > RETURN estimates minutes to 20% minus elapsed recording time and 30 minutes. Consumption and return time may vary.
+- SOS > RO / EN message prepares a bilingual draft. Confirm the recipient, position and UTC time before sending in Messages.
+- SOS > Practice simulates an alert on the phone without transmitting. Physical SOS controls and real timers remain live.

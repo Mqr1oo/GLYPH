@@ -115,6 +115,32 @@ const server = http
         ].forEach(rx);
       });
       await snap("gps");
+      await p.click(".sos-access");
+      await p.click("#help-test");
+      await snap("practice");
+      for(let i=0;i<5;i++) await p.click("#drill-next");
+      assert(!(await p.isVisible("#drill")));
+      await p.click(".sos-access");
+      await p.click("#help-draft");
+      assert(await p.isDisabled("#help-chat"));
+      await p.fill("#help-count","2");
+      await p.selectOption("#help-case","3");
+      await snap("help");
+      assert((await p.textContent("#help-preview")).includes("Blocat / Stranded"));
+      assert((await p.textContent("#help-preview")).includes("45.81612"));
+      await p.evaluate(()=>{
+        lastReading.at-=60000;previewHelp();
+        if(!fieldEl("help-preview").textContent.includes("ULTIM / LAST")) throw Error("stale fix");
+        lastReading.at+=60000;
+        const oldTarget=helpTarget;helpTarget="inbox";stageHelp();
+        if(!fieldEl("help-sheet").open || fieldEl("msg-input").value) throw Error("changed target");
+        helpTarget=oldTarget;previewHelp();
+      });
+      await p.click("#help-chat");
+      assert((await p.inputValue("#msg-input")).includes("2 persoane"));
+      assert.equal(await p.evaluate(()=>lines.filter(s=>s.includes("SOS!") || s==="BC@").length),0);
+      await p.fill("#msg-input","");
+      await p.evaluate(()=>switchTab("tab-status"));
       await p.evaluate(()=>{rx("SYS_GPS:NO FIX");rx("SYS_MAG:271")});
       assert((await p.textContent("#field-course")).includes("MAG / IMU · 271°"));
       await snap("mag");
@@ -311,6 +337,26 @@ const server = http
         rx("SYS_TRIP:0|0|0");
       });
       assert((await p.textContent("#trip-summary")).includes("ACK 2 min ago"));
+      assert((await p.textContent("#trip-summary")).includes("+155 min"));
+      await p.evaluate(()=>{
+        if(returnBudget(200)!=="-20 min / LOW") throw Error("return deficit");
+        rx("SYS_TRAIL:1||120|45.81000|25.67000");
+        if(ackFix) throw Error("pin disabled");
+      });
+      await p.evaluate(()=>{
+        rx("SYS_GUARD:1|1|1|1|1|1|2|190|0|0|25|2");
+        rx("SYS_TRAIL:-1|N40E020.GLA|125|45.81000|25.67000");
+      });
+      assert((await p.textContent("#trip-summary")).includes("N40E020.GLA"));
+      await p.click("#ack-place");
+      assert(await p.evaluate(()=>map.hasLayer(ackLayer) && ackFix.lat===45.81));
+      await p.evaluate(()=>{
+        rx("SYS_TRAIL:2||-1|0.00000|0.00000");
+        if(ackFix || ackLayer) throw Error("pin retained");
+        switchTab("tab-control");
+      });
+      await p.click('#settings-seg [data-area=field]');
+      assert((await p.textContent("#trip-summary")).includes("Cells readable"));
       assert(await p.isVisible("#card-field"));
       await p.click("#card-field .settings-row");
       assert(await p.evaluate(()=>document.querySelector(".t-hum").classList.contains("damp")));

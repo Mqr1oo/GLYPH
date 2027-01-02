@@ -1,5 +1,6 @@
 // Field tools are local. Only a deliberately marked base persists across restarts.
 const fieldEl = id => document.getElementById(id);
+let ackFix=null, ackLayer=null, routeAudit='';
 let boardHeading=null;
 let pendingNav = null, lastReading = null, basePoint = null, sosWait;
 try {
@@ -58,6 +59,9 @@ function updateField() {
     }
     updateReturnButtons();
     updateReturn();
+    if(fieldEl('help-sheet').open) previewHelp();
+    if(ackFix && (Date.now()<ackFix.at || Date.now()-ackFix.at>=86400000)) removeAck();
+    fieldEl('help-test').disabled=!!(sosState || sosWait || fieldEl('check-in').open);
     fieldEl('rescue-pos').textContent = lastReading ? (fresh ? 'GPS · ' : 'Last known · ')+coords(lastReading) : 'No GPS reading this session';
     fieldEl('rescue-age').textContent = lastReading ? 'Received '+stamp(lastReading) : 'Check the screen on GLYPH.';
     fieldEl('rescue-qr').disabled = fieldEl('rescue-copy').disabled = !lastReading;
@@ -234,6 +238,8 @@ function startDirectMessage(id) {
     fieldEl('msg-input').focus();
 }
 function resetField() {
+    clearTrail();
+    closeExercises();
     boardHeading=null;
     clearTimeout(medIdleTimer);
     fieldEl('med-idle-row').classList.add('hidden');
@@ -732,8 +738,11 @@ function receiveTrip(raw) {
     if(!isConnected || !/^-?\d+(\|-?\d+){11}$/.test(raw)) return;
     const [gps,radio,sd,imu,fall,ack,age,sun,alert,test,elapsed,count]=raw.split('|').map(Number);
     const box=fieldEl('trip-summary');
-    if(box.dataset.sample===raw && box.childElementCount) return;
-    box.dataset.sample=raw;
+    if(!ack || age<0 || (ackFix && Math.abs((Date.now()-ackFix.at)/60000-age)>2)) removeAck();
+    const margin=returnBudget(elapsed);
+    const signature=[raw,margin,routeAudit].join('/');
+    if(box.dataset.sample===signature && box.childElementCount) return;
+    box.dataset.sample=signature;
     const rows=[
         ['GPS',gps?'Recent fix':'Check fix'],
         ['SD card',sd===1?'Read & write OK':sd<0?'Check failed':'Not tested'],
@@ -742,6 +751,8 @@ function receiveTrip(raw) {
         ['Return watch',elapsed<0?'Start recording':sun===-2?'Sunset unknown':sun===-1?'After sunset':sun+' min to sunset'],
         ['Device pins',count+' saved'+(ack?' · ACK enabled':'')]
     ];
+    if(margin) rows.push(['Return margin',margin]);
+    if(routeAudit) rows.push(['EU route',routeAudit]);
     box.replaceChildren();
     for(const [name,value] of rows){
         const row=document.createElement('div'), label=document.createElement('span');
@@ -751,6 +762,7 @@ function receiveTrip(raw) {
     fieldEl('card-trip').classList.remove('hidden');
     if (fieldEl('settings-search').value) findSettings();
     if(alert===9 || alert===8) {
+        closeExercises();
         const message=alert===9?'Possible fall · Press B on GLYPH if OK':'Check return time on GLYPH';
         if(!box.dataset.alert || Number(box.dataset.alert)!==alert) showToast(message,'warning');
         const banner=document.createElement('strong'); banner.textContent=message;box.prepend(banner);
@@ -758,6 +770,106 @@ function receiveTrip(raw) {
     box.dataset.alert=String(alert);
 }
 addInfo(fieldEl('card-trip').querySelector('.group-head'),'Field check',
-    'On GLYPH open Field / Teren to test the SD card. C moves to the next tool. B runs the selected action. Team test sends a radio message without GPS. ACK marks your spot at confirmation, not guaranteed coverage. Fall detection is experimental, only while awake, with no automatic SOS. Return estimates use time spent recording plus 30 minutes and a flat horizon. Pin distances are straight lines.');
+    'On GLYPH open Field / Teren to test the SD card. C moves to the next tool. B runs the selected action. Team test sends a radio message without GPS. ACK marks your spot at confirmation, not guaranteed coverage. Fall detection is experimental, only while awake, with no automatic SOS. Return margin = estimated minutes to 20% minus recording time and 30 minutes. Assumes similar pace and drain. Sunset assumes a flat horizon. Load KML to check Europe GLA cells on the cached track. CHECK retries. GLR streets are separate. Pin distances are straight lines.');
 findSettings();
 syncComposer();
+
+// Private to this BLE session. The ACK describes our receiver position.
+
+function removeAck() {
+    ackLayer?.remove(); ackLayer=null; ackFix=null;
+    fieldEl('ack-place').classList.add('hidden');
+}
+function clearTrail() { removeAck(); routeAudit=''; }
+function receiveTrail(raw) {
+    if(!isConnected) return;
+    const values=raw.split('|');
+    if(values.length!==5 || !/^-1$|^[012]$/.test(values[0])) return;
+    const [state,file,seconds,lat,lng]=values;
+    routeAudit=state==='1'?'Checking SD...':state==='2'?'Cells readable':
+        state==='-1'?'Check '+file.slice(0,19):'';
+    const box=fieldEl('trip-summary');
+    if(box.dataset.sample && box.childElementCount) receiveTrip(box.dataset.sample.split('/')[0]);
+    if(box.dataset.sample?.split('|')[5]!=='1' || !/^\d+$/.test(seconds) || +seconds>=86400 ||
+       ![lat,lng].every(x=>/^-?\d+(\.\d+)?$/.test(x)) ||
+       Math.abs(+lat)>90 || Math.abs(+lng)>180) return removeAck();
+    if(ackFix && (ackFix.lat!==+lat || ackFix.lng!==+lng || Math.abs(Date.now()-seconds*1000-ackFix.at)>3000)) removeAck();
+    ackFix={lat:+lat,lng:+lng,at:Date.now()-1000*Number(seconds)};
+    const btn=fieldEl('ack-place');
+    btn.classList.remove('hidden');
+    btn.textContent='Last ACK on map / '+new Date(ackFix.at).toLocaleTimeString();
+}
+function showAckPlace() {
+    if(!ackFix || !isConnected || Date.now()-ackFix.at>=86400000) return removeAck();
+    switchTab('tab-map'); initMapIfNeeded();
+    followDevice=false; updateFollowButton();
+    const pos=[ackFix.lat,ackFix.lng];
+    ackLayer?.remove();
+    ackLayer=L.circleMarker(pos,{radius:8,weight:3,color:'#fff',fillColor:'#2654db',fillOpacity:1})
+        .addTo(map).bindPopup('My position at ACK<br>'+escapeHtml(stamp(ackFix))+'<br>'+coords(ackFix));
+    map.setView(pos,15,{animate:false}); ackLayer.openPopup();
+}
+function returnBudget(elapsed) {
+    if(elapsed<0 || !fieldState) return '';
+    if(isCharging) return 'Charging';
+    if(lastBatteryPct!==null && lastBatteryPct<=20) return 'At reserve';
+    if(fieldState.mins<0 || lastBatteryPct===null) return 'Learning drain';
+    const minutes=fieldState.mins-elapsed-30;
+    return (minutes>0?'+':'')+minutes+' min'+(minutes<=0?' / LOW':'');
+}
+
+const situations=['Ajutor / Help','Ratacit / Lost','Ranire / Injury','Blocat / Stranded','Incendiu / Fire','Inundatie / Flood'];
+let helpTarget='', drillStep=0;
+function closeExercises() {
+    fieldEl('drill').close(); fieldEl('help-sheet').close();
+}
+function openHelpDraft() {
+    fieldEl('rescue').close();
+    helpTarget=destination();
+    fieldEl('help-count').value='';
+    fieldEl('help-case').value='0';
+    previewHelp(); fieldEl('help-sheet').showModal();
+}
+function previewHelp() {
+    const n=fieldEl('help-count').value;
+    const valid=/^[1-9]\d{0,2}$/.test(n);
+    const fix=lastReading;
+    const position=fix?(recentFix()?'GPS ':'ULTIM / LAST ')+coords(fix)+' '+new Date(fix.at).toISOString().slice(0,16)+'Z':'Fara GPS / No GPS '+new Date().toISOString().slice(0,16)+'Z';
+    const body='SOS! '+situations[+fieldEl('help-case').value]+'. '+(valid?n:'?')+' persoane / people. '+position;
+    fieldEl('help-preview').textContent=body;
+    const ready=helpTarget===destination() && helpTarget!=='inbox' && isConnected && channelPending===null && (directId || modeKnown);
+    fieldEl('help-to').textContent=ready?'To: '+fieldEl('recipient-title').textContent+' / '+fieldEl('recipient-detail').textContent:'Select a recipient in Messages first.';
+    fieldEl('help-copy').disabled=!valid;
+    fieldEl('help-chat').disabled=!valid || !ready;
+}
+function stageHelp() {
+    previewHelp();
+    if(fieldEl('help-chat').disabled) return;
+    const input=fieldEl('msg-input');
+    if(input.value || input.dataset.pending) {
+        fieldEl('help-to').textContent='Draft already open. Copy this message instead.';
+        return;
+    }
+    input.value=fieldEl('help-preview').textContent;
+    fieldEl('help-sheet').close(); switchTab('tab-comms');
+    input.focus(); showToast('Check recipient and location before sending');
+}
+// Deliberately isolated from the command queue, radio and real SOS controls.
+function openDrill() {
+    if(sosState || sosWait || fieldEl('check-in').open) return;
+    fieldEl('rescue').close();
+    drillStep=0; stepDrill(); fieldEl('drill').showModal();
+}
+function stepDrill() {
+    const steps=[
+        ['1 / 4   Locate your position. Sample GPS: 45.00000, 25.00000 at 14:30 UTC.','Check location and time'],
+        ['2 / 4   Two people are stranded. Review the sample broadcast. Radio does not call 112.','Preview test alert'],
+        ['3 / 4   TEST ONLY / Stranded, 2 people. 45.00000, 25.00000 at 14:30 UTC.','Simulate SOS'],
+        ['4 / 4   Simulated repeat active. Delivery unknown. Practice stopping it.','Stop simulation'],
+        ['Practice complete. No test message sent.','Done']
+    ];
+    if(drillStep>=steps.length) return fieldEl('drill').close();
+    const [prompt,action]=steps[drillStep++];
+    fieldEl('drill-prompt').textContent=prompt;
+    fieldEl('drill-next').textContent=action;
+}

@@ -320,6 +320,7 @@ KmlPoint kmlCachePoints[MAX_KML_CACHE_POINTS];
 
 
 void loadKMLCache() {
+    resetMapAudit();
     kmlCacheMinLat = 90;
     kmlCacheMaxLat = -90;
     kmlCacheMinLon = 180;
@@ -492,6 +493,7 @@ double routeTotalKm() {
 // next route starts clean; a route on the card stays on the card.
 void flipRoute() {
     if (!kmlCacheValid || !currentKmlOverlay.length() || kmlCachePointCount < 2) return;
+    resetMapAudit();
     reverseTrail(kmlCachePoints,kmlCachePointCount);
     returningRoute = !returningRoute;
     requestUIUpdate = fullRefreshNeeded = true;

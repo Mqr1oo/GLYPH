@@ -19,6 +19,7 @@ function safetyLine(val) {
     if (phase === 3) showToast('Timer expired · Check SOS on GLYPH', 'error');
     if (safePhase === 2 && before !== 2) {
         fieldEl('check-detail').textContent = 'No reply triggers radio SOS.';
+        closeExercises();
         fieldEl('check-in').showModal();
     } else if (safePhase !== 2) fieldEl('check-in').close();
     renderSafety();

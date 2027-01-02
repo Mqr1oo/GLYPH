@@ -20,7 +20,7 @@ Screenshots use simulated readings. [Offline grid](../docs/images/app/map.png) Â
 
 1. Download `GLYPH-x.y.z.apk` from [Releases](https://github.com/Mqr1oo/GLYPH/releases/latest) on your phone.
 2. Open it. If Android asks, allow your browser to install apps.
-3. Launch online and reopen after the 1.3.2 update downloads. Check for firmware 02.01.27.4, install it, then pair via Bluetooth.
+3. Launch online and reopen after the 1.3.2 update downloads. Check for firmware 02.01.27.5, install it, then pair via Bluetooth.
 
 You need **Android 7 or newer** with Bluetooth. After installing, the app **updates itself**: a
 new version downloads in the background and starts the next time you open the app.

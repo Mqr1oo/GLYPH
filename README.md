@@ -11,7 +11,7 @@ GLYPH units talk to each other over LoRa radio, and the phone app turns yours in
 
 <p>
   <a href="https://github.com/Mqr1oo/GLYPH/releases/latest"><img src="https://img.shields.io/github/v/release/Mqr1oo/GLYPH?sort=semver&style=for-the-badge&label=App&color=0A84FF" alt="Latest release"/></a>
-  <img src="https://img.shields.io/badge/Firmware-02.01.27.4-30D158?style=for-the-badge" alt="Firmware 02.01.27.4"/>
+  <img src="https://img.shields.io/badge/Firmware-02.01.27.5-30D158?style=for-the-badge" alt="Firmware 02.01.27.5"/>
   <img src="https://img.shields.io/badge/Android-7%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android"/>
   <img src="https://img.shields.io/badge/ESP32--S3-LoRa_SX1262-E7352C?style=for-the-badge&logo=espressif&logoColor=white" alt="ESP32-S3 with LoRa"/>
   <img src="https://img.shields.io/badge/Assembly-No_soldering-FF9F0A?style=for-the-badge" alt="No soldering"/>
@@ -29,7 +29,7 @@ GLYPH units talk to each other over LoRa radio, and the phone app turns yours in
 </div>
 
 **Meshtastic** | [Current firmware](https://mqr1oo.github.io/GLYPH_/flasher/) and [compatibility guide](source/README.md#meshtastic-compatibility).
-Use Android 1.3.2. Open it online once and relaunch after the update downloads. Confirm firmware **02.01.27.4** before installing via USB. No activation is needed on the current version.
+Use Android 1.3.2. Open it online once and relaunch after the update downloads. Confirm firmware **02.01.27.5** before installing via USB. No activation is needed on the current version.
 
 ---
 
@@ -212,7 +212,15 @@ Download [Europe](https://github.com/Mqr1oo/GLYPH/releases/download/field-02.01.
 
 In Compass press C, rotate flat clockwise once, press B, then point the top to known north and press B. In Settings > Safety > Medical card enable Show in standby to leave your details visible while idle.
 
-## Field tools · 02.01.27.4
+### Field tools in 02.01.27.5
+
+- Field > RADIO PIN enables a temporary map pin at your own position when an acknowledgement arrives. Open Settings > Safety > Last ACK on map. Coverage can change.
+- Load a KML on GLYPH to check readability of European GLA cells along the cached route. Field > CHECK repeats the test. Independent GLR streets are outside its scope.
+- Field > RETURN estimates minutes to 20% minus elapsed recording time and 30 minutes. Consumption and return time may vary.
+- SOS > RO / EN message prepares a bilingual draft. Confirm the recipient, position and UTC time before sending in Messages.
+- SOS > Practice simulates an alert on the phone without transmitting. Physical SOS controls and real timers remain live.
+
+## Field tools · 02.01.27.5
 
 Open Field on GLYPH for the pre-trip check, team test, local fall prompt, ACK pin, return margin and saved waypoints. [Device settings](docs/images/app/device.png) · [Recipient menu](docs/images/app/picker.png)
 

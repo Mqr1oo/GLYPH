@@ -47,7 +47,7 @@
 // aplicatia compara acest numar cu cel de pe site ca sa spuna daca aparatul a
 // ramas in urma. Doua compilari diferite sub acelasi numar inseamna ca ti se
 // spune "up to date" cand nu esti. flasher/publish.py refuza sa publice asa.
-const String OS_VERSION = "02.01.27.4";
+const String OS_VERSION = "02.01.27.5";
 
 #define PIN_BAT_ADC        1   
 #define BTN_PIN            0   
@@ -179,6 +179,7 @@ void tripButtons(bool a,bool b,bool c);
 void tripAck(uint32_t counter,bool team);
 void tripRender();
 void tripReport();
+void resetMapAudit();
 void renderPolitical(int zoom);
 bool drawAtlas(double lat,double lon,double scale,double cosL,int cx,int cy,int w,int h,int zoom);
 bool drawRoads(double lat,double lon,double scale,double cosL,int cx,int cy,int w,int h,int zoom);
