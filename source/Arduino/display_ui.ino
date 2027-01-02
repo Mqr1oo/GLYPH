@@ -850,6 +850,7 @@ static void drawMenuIcon(MainMenuId id, int x, int y, int size, uint16_t c) {
             line(8, 15, 2, 8); line(2, 8, 2, 3.5f); line(2, 3.5f, 8, 1);
             line(5, 7.5f, 7.3f, 10); line(7.3f, 10, 11, 5);
             break;
+        case MI_RESCUE:
         case MI_MED:      // a cross
             line(6, 1.5f, 10, 1.5f); line(10, 1.5f, 10, 6); line(10, 6, 14.5f, 6); line(14.5f, 6, 14.5f, 10);
             line(14.5f, 10, 10, 10); line(10, 10, 10, 14.5f); line(10, 14.5f, 6, 14.5f); line(6, 14.5f, 6, 10);
@@ -881,6 +882,7 @@ static String menuItemState(MainMenuId id) {
         case MI_COMPASS: return gpsCourseValid() ? String((int)lroundf(currentHeading+360)%360)+" DEG" : mag_ok ? "GPS+MAG" : "GPS";
         case MI_TRIP:  return "CHECK";
         case MI_SAFE:  return safetyMenuState();
+        case MI_RESCUE: return rescueBeacon?"BEACON":rescuePower?"ECO":"OFFLINE";
         case MI_MED:   return medicalFilled() ? (standbyMedical?"IDLE ON":"C: IDLE") : "EMPTY";
         case MI_TEAM:  return myTeam;
         case MI_POWER: {
@@ -909,7 +911,7 @@ void renderMenuMain() {
     const bool ro = currentLang == 0;
     const char *section = (focus == MI_MAP || focus == MI_POLITICAL || focus == MI_COMPASS || focus == MI_TRIP)
         ? (ro ? "TEREN" : "FIELD") : (focus == MI_RADIO || focus == MI_PEOPLE || focus == MI_TEAM)
-        ? "RADIO" : (focus == MI_SAFE || focus == MI_MED) ? (ro ? "AJUTOR" : "SAFETY")
+        ? "RADIO" : (focus == MI_RESCUE || focus == MI_SAFE || focus == MI_MED) ? (ro ? "AJUTOR" : "SAFETY")
         : (focus == MI_CLOCK || focus == MI_BOOKS) ? (ro ? "UNELTE" : "TOOLS") : (ro ? "SETARI" : "SETUP");
     drawHeader(section, false);
     const int scrW = display.width(), scrH = GLASS_H;
@@ -932,6 +934,7 @@ void renderMenuMain() {
             case MI_COMPASS: titles[i] = tr_compass[currentLang]; break;
             case MI_TRIP:  titles[i] = currentLang==0 ? "Teren" : "Field"; break;
             case MI_SAFE:  titles[i] = tr_safe[currentLang]; break;
+            case MI_RESCUE: titles[i] = ro ? "Salvare" : "Rescue"; break;
             case MI_MED:   titles[i] = tr_med[currentLang]; break;
             case MI_UTC:   titles[i] = tr_set_utc[currentLang]; break;
             default:       titles[i] = ""; break;
@@ -1304,6 +1307,7 @@ void updateUI() {
         case PAGE_BOOK_LIST: renderBookList(); break;
         case PAGE_READER: renderReader(); break;
         case PAGE_MENU_PHONE: renderMenuPhone(); break;
+        case PAGE_RESCUE: rescueRender(); break;
         case PAGE_MEDICAL: renderMedical(); break;
         case PAGE_TRIP: tripRender(); break;
         case PAGE_SAFETY: renderSafety(); break;

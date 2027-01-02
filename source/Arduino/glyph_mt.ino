@@ -468,8 +468,44 @@ static int mtTransmit(uint8_t *buf, size_t len) {
     return st;
 }
 
+static MtTx *findPacket=nullptr;
+static uint32_t findId=0;
+static unsigned long findQueued=0;
+static int findSent=0;
+static bool isFindPacket(const MtTx &t) {
+    return &t==findPacket && t.id==findId && !t.relay && t.from==mtNum;
+}
+void rescueCancelPacket(){
+    if(findPacket && isFindPacket(*findPacket)) findPacket->used=false;
+    findPacket=nullptr;
+}
+bool rescueQueue(const String &body){
+    if(!mtActive() || sosArmed() || body.length()>MT_MAX_TEXT) return false;
+    mtDuty.tick(millis());
+    uint8_t data[MT_MAX_TEXT+12];
+    size_t n=mtBuildData(data,sizeof(data),MT_PORT_TEXT,body.c_str(),body.length(),false,0,false);
+    if(!n || !mtDuty.canSend(mtAirtimeMs(MT_HEADER_LEN+n))) return false;
+    findPacket=mtQueueOwn(MT_BROADCAST,data,n,nullptr,MT_HASH,false,MT_HOPS);
+    if(!findPacket) return false;
+    findId=findPacket->id;
+    findQueued=millis();
+    return true;
+}
+
 static void mtSendSlot(MtTx &t) {
+    const bool beacon=isFindPacket(t);
+    if(beacon && (!rescueBeacon || sosArmed() || millis()-findQueued>=15000UL ||
+        !mtDuty.canSend(mtAirtimeMs(t.len)))) {
+        rescueCancelPacket();
+        radioListen();
+        return;
+    }
     const int st = mtTransmit(t.buf, t.len);
+    if(beacon){
+        findPacket=nullptr;
+        if(st==RADIOLIB_ERR_NONE) findSent++;
+        if(currentState==PAGE_RESCUE) requestUIUpdate=true;
+    }
     radioListen();
     if (st == RADIOLIB_ERR_NONE) {
         if (t.relay) mtRelayed++; else mtSent++;

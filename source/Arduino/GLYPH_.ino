@@ -47,7 +47,7 @@
 // aplicatia compara acest numar cu cel de pe site ca sa spuna daca aparatul a
 // ramas in urma. Doua compilari diferite sub acelasi numar inseamna ca ti se
 // spune "up to date" cand nu esti. flasher/publish.py refuza sa publice asa.
-const String OS_VERSION = "02.01.27.9";
+const String OS_VERSION = "02.01.27.10";
 
 #define PIN_BAT_ADC        1   
 #define BTN_PIN            0   
@@ -172,6 +172,15 @@ volatile uint32_t envAt = 0;
 char fieldFix[52] = "", fixInfo[28] = "";
 FieldDrain fieldDrain;
 void fieldTick();
+bool rescuePower=false, rescueHistory=false, rescueBeacon=false;
+void rescueTick();
+void rescueOpen();
+void rescueButtons(bool a,bool b,bool c);
+void rescueRender();
+void rescueSample(const char *fix, const char *details);
+void rescueCancelPacket();
+bool rescueQueue(const String &body);
+
 void tripBegin();
 void tripTick();
 void tripOpen();
@@ -242,8 +251,8 @@ RTC_DATA_ATTR PowerMode currentPowerMode = NORMAL_MODE;
 int mainMenuItem = 0;
 // Main menu order. Items are looked up by id, so the order can change
 // without touching the button code.
-enum MainMenuId { MI_MAP, MI_POLITICAL, MI_COMPASS, MI_TRIP, MI_RADIO, MI_PEOPLE, MI_SAFE, MI_MED, MI_CLOCK, MI_BOOKS, MI_TEAM, MI_POWER, MI_PHONE, MI_LANG, MI_UTC };
-const MainMenuId MAIN_MENU[] = { MI_MAP, MI_POLITICAL, MI_COMPASS, MI_TRIP, MI_RADIO, MI_PEOPLE, MI_SAFE, MI_MED, MI_CLOCK, MI_BOOKS, MI_TEAM, MI_POWER, MI_PHONE, MI_LANG, MI_UTC };
+enum MainMenuId { MI_MAP, MI_POLITICAL, MI_COMPASS, MI_TRIP, MI_RADIO, MI_PEOPLE, MI_SAFE, MI_RESCUE, MI_MED, MI_CLOCK, MI_BOOKS, MI_TEAM, MI_POWER, MI_PHONE, MI_LANG, MI_UTC };
+const MainMenuId MAIN_MENU[] = { MI_MAP, MI_POLITICAL, MI_COMPASS, MI_TRIP, MI_RADIO, MI_PEOPLE, MI_SAFE, MI_RESCUE, MI_MED, MI_CLOCK, MI_BOOKS, MI_TEAM, MI_POWER, MI_PHONE, MI_LANG, MI_UTC };
 const int MAIN_MENU_COUNT = sizeof(MAIN_MENU) / sizeof(MAIN_MENU[0]); 
 int menuSelection = 0; 
 int tempLangSelection = 0; 
@@ -821,6 +830,7 @@ void loop() {
     serviceFileTransfer();
     serviceWifiOta(); 
 
+    rescueTick();
     mtPoll();
     serviceMt();
     serviceSafety();

@@ -55,6 +55,9 @@ def render(level, fix, card):
         assert "ROMANIA" in cmds
     if level == 8:
         assert ("Brasov" if card else "Insert microSD") in cmds
+    if 2 <= level <= 5:
+        assert {2:"Medical Passport",3:"LAST SEEN",4:"APPELER",5:"PUBLIC LoRa"}[level] in cmds
+        return im.tobytes()
     if level == 1:
         assert "STANDBY" in cmds and "CALL   Emergency contact" in cmds
         assert ("45.66000,25.60000" in cmds) == bool(fix)
@@ -89,6 +92,9 @@ with tempfile.TemporaryDirectory() as work:
         assert private not in snapshot
     medical = (src / "glyph_medical.ino").read_text(encoding="utf-8")
     rescue = medical[medical.index("static void rescueRows"):medical.index("// English labels")]
+    radio = (src / "glyph_mt.ino").read_text(encoding="utf-8")
+    (d / "find.inc").write_text(radio[radio.index("static MtTx *findPacket="):
+                                      radio.index("// From loop() and standby: at most one packet")], encoding="utf-8")
     (d / "standby.inc").write_text(snapshot+rescue, encoding="utf-8")
     (d / "header.inc").write_text(header, encoding="utf-8")
     (d / "main.cpp").write_text((root / "test/political_display.cpp.in").read_text(), encoding="utf-8")
@@ -97,6 +103,13 @@ with tempfile.TemporaryDirectory() as work:
     if os.environ.get("ZIG"):
         compiler = [os.environ["ZIG"], "c++", "-nostdlib++"]
     subprocess.run(compiler + ["-std=c++17", "-I", str(src), str(d/"main.cpp"), "-o", str(exe)], check=True)
+    for lang in range(6):
+        viewed = subprocess.check_output([str(exe),"4","1","1"], cwd=d, text=True,
+                                         env=dict(os.environ, PASSPORT_LANG=str(lang)))
+        assert "Emergency contact +1 202 555 0142" in viewed
+        assert "52 46 0 2 Emergency contact" in viewed
+    for screen in range(2, 6):
+        render(screen, 1, 1)
     render(1, 1, 1)
     render(1, 0, 0)
     render(0, 0, 0)

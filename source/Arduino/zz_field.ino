@@ -33,15 +33,16 @@ bool fieldCommand(const String &cmd) {
 void fieldTick() {
     static uint32_t previous = 0, lowAt = 0, logged = 0, seen = 0;
     const uint32_t now = millis();
-    if ((showLastFix || standbyGps) && liveGnssFix() && lastGnssSampleMs != seen && fieldTimeOk &&
+    if ((showLastFix || standbyGps || rescueHistory || rescueBeacon) && liveGnssFix() && lastGnssSampleMs != seen && fieldTimeOk &&
         lastAccuracy > 0 && lastAccuracy <= GPS_MAX_ACCURACY_M &&
         xSemaphoreTake(i2cMutex,pdMS_TO_TICKS(5)) == pdTRUE) {
         double lat, lon;
         getGpsPosition(lat,lon);
         if (liveGnssFix() && fieldTimeOk && lastAccuracy > 0 && lastAccuracy <= GPS_MAX_ACCURACY_M && gpsYear >= 2024 && gpsYear < 2100 &&
-            gpsMonth && gpsMonth <= 12 && gpsDay && gpsDay <= 31 &&
+            gpsMonth && gpsMonth <= 12 && gpsDay && gpsDay <= 31 && gpsHour < 24 && gpsMinute < 60 &&
             fabs(lat) <= 90 && fabs(lon) <= 180) {
-            snprintf(fieldFix,sizeof(fieldFix),"LAST %.5f,%.5f %04u-%02u-%02u %02u:%02uZ",
+            char sample[52];
+            snprintf(sample,sizeof(sample),"LAST %.5f,%.5f %04u-%02u-%02u %02u:%02uZ",
                      lat,lon,gpsYear,gpsMonth,gpsDay,gpsHour,gpsMinute);
             if(gnssFixType==3 && isfinite(lastAlt))
                 snprintf(lastDetail,sizeof(lastDetail),"ALT %.0fm / SOS receipt unknown",lastAlt);
@@ -49,6 +50,8 @@ void fieldTick() {
             if(gnssFixType==3 && isfinite(lastAlt))
                 snprintf(fixInfo,sizeof(fixInfo),"ALT %.0fm  ACC ~%.0fm",lastAlt,ceilf(lastAccuracy));
             else snprintf(fixInfo,sizeof(fixInfo),"ACC ~%.0fm",ceilf(lastAccuracy));
+            if(showLastFix || standbyGps) strcpy(fieldFix,sample);
+            rescueSample(sample,fixInfo);
             seen = lastGnssSampleMs;
         }
         xSemaphoreGive(i2cMutex);

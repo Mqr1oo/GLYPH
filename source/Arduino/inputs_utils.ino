@@ -782,6 +782,7 @@ void handleButtons() {
                 case MI_PEOPLE: currentState = PAGE_PEOPLE; break;
                 case MI_TRIP: tripOpen(); break;
                 case MI_SAFE:  currentState = PAGE_SAFETY; break;
+                case MI_RESCUE: rescueOpen(); break;
                 case MI_MED:   medicalPrompt=false; currentState = PAGE_MEDICAL; break;
                 case MI_UTC:   currentState = PAGE_MENU_TIME; tempTimeSelection = timeOffset; break;
             }
@@ -813,6 +814,7 @@ void handleButtons() {
             requestUIUpdate = true;
         }
     }
+    else if (currentState == PAGE_RESCUE) rescueButtons(pA,pB,pC);
     else if (currentState == PAGE_COMPASS) compassButtons(pA, pB, pC);
     else if (currentState == PAGE_TRIP) tripButtons(pA,pB,pC);
     else if (currentState == PAGE_SAFETY) handleSafetyButtons(pA, pB, pC);

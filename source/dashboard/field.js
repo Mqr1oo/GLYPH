@@ -352,7 +352,7 @@ for (const section of document.querySelectorAll('#tab-control > section.group'))
     btn.setAttribute('aria-expanded','false');
     btn.onclick = () => {
         if (fieldEl('settings-search').value) {
-            settingsArea(['card-medical','card-field'].includes(section.id)?'field':section.id==='card-app'?'app':'device');
+            settingsArea(['card-kit','card-medical','card-field'].includes(section.id)?'field':section.id==='card-app'?'app':'device');
             section.classList.remove('folded');
         } else section.classList.toggle('folded');
         if(!section.classList.contains('folded')) {
@@ -374,6 +374,24 @@ function explain(title,detail) {
     fieldEl('info-detail').textContent = detail;
     fieldEl('info-code').replaceChildren();
     fieldEl('field-info').showModal();
+}
+function openRescueGuide() {
+    explain('Rescue on GLYPH','Open Rescue on the device. A back · B select · C next. Firmware 02.01.27.10 or later.');
+    const box=fieldEl('info-code');
+    for (const [label,body] of [
+        ['Find Me','B opens a warning. B again starts public Meshtastic broadcasts for 30 minutes. Return to Find Me and press B to stop. Every 5 minutes it attempts to send battery and recent GPS with UTC, or “NO GPS FIX”. TX counts transmissions, not receipts. Nearby compatible radios are needed. No emergency service is called.'],
+        ['Rescue Mode','B twice switches to Eco GPS and keeps LoRa listening. Standby starts after 45 seconds of eligible inactivity. Fall sensing pauses in standby. Recording, movement and a connected phone can keep GLYPH awake. Repeat to restore power mode. Leave Stealth first.'],
+        ['Last Seen','B twice enables a local history. Open again and press C for older fixes. Anyone holding GLYPH can view up to 12 samples, at least one minute apart. B twice inside history stops and clears it. Reboot clears it too.'],
+        ['Medical Passport','C cycles labels in six languages. Your text stays as entered. B opens the editor. C chooses a field and B opens it. A and C browse letter groups or actions. B picks a group and then a letter. SAVE and B confirm. A from the first group reaches CANCEL. Saved details appear at controlled low-battery shutdown.']
+    ]){
+        const item=document.createElement('details');
+        item.name='rescue-help';
+        const title=document.createElement('summary');
+        title.textContent=label;
+        const text=document.createElement('p');
+        text.textContent=body;
+        item.append(title,text);box.append(item);
+    }
 }
 function showFixCode() {
     if (!lastReading) return;

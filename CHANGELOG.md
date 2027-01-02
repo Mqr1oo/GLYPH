@@ -1,5 +1,20 @@
 # What's new in GLYPH
 
+## Firmware 02.01.27.10 and Android 1.3.2 update
+
+### Rescue on GLYPH
+
+Open **Rescue** (Romanian menu **Salvare**) between Safety and Medical. A goes back, B opens or confirms, C moves to the next item. No phone, SD card or internet needed after installation. Android has an offline button guide in Settings → Safety → Expedition → Rescue on GLYPH.
+
+- **Find Me**. Press B and read the privacy warning. B again starts up to six public Meshtastic broadcasts over 30 minutes. Press B on the active Find Me row to stop. After up to 20 seconds the first attempt includes the latest reliable GPS with UTC and battery, or NO GPS FIX. Later attempts are spaced at five-minute marks. No medical details are sent. Anyone monitoring the public channel may read or forward the location. A compatible nearby radio is required. TX counts local transmissions, never delivery. Radio limits, busy channels and missing fixes can affect results. Stealth, SOS, simulation and firmware updates block or stop Find Me. No emergency service is called.
+- **Rescue Mode**. Press B twice for Eco GPS and LoRa listening. Standby starts after 45 seconds of eligible inactivity. Motion, USB, recording, alerts and a connected phone can keep GLYPH awake. Fall sensing pauses during standby. Leave Stealth first. Repeat to restore the previous mode.
+- **Last Seen**. B twice starts a local rolling history. Stores up to 12 reliable GPS fixes, at least one minute apart, in RAM. Anyone with the device can open the history. Press C to browse older samples. B twice inside history stops and erases it. A reboot also clears it. This is separate from route recording, Black Box and the standby fix.
+- **Medical Passport**. Press C for English, Romanian, French, German, Spanish and Italian labels. Your text stays as entered. B opens the fields, C selects the next field, B edits. Use A/C to browse character groups and actions, B to pick a group then a character. A from the first group reaches CANCEL. Select SAVE and confirm with B. Saved details appear on controlled low-battery shutdown and optionally in standby. Anyone with the device can view or edit the fields.
+
+![Simulated Rescue menu](docs/images/rescue.png)
+
+![Simulated Medical Passport with fictitious details](docs/images/passport.png)
+
 ## Firmware 02.01.27.9 and Android 1.3.2 update
 
 Added a standby snapshot and menu categories with an item counter. Wi-Fi updates use larger reads, report crossed progress steps and give priority to active alerts. Android shows average throughput and separates download completion from verification.

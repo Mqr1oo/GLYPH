@@ -262,7 +262,7 @@ void evaluateSleep() {
     unsigned long inactive = millis() - sessionActivityTime;
     
 
-    if(inactive > STANDBY_AFTER_MS && currentState != STANDBY_MODE && !isRecording) {
+    if(inactive > (rescuePower ? 45000UL : STANDBY_AFTER_MS) && currentState != STANDBY_MODE && !isRecording) {
         // A book page stays on the glass through standby: e-paper holds it
         // with no power, and a reader who looks away should not come back to
         // a STANDBY box. Any button brings the same page back.
@@ -324,6 +324,7 @@ void evaluateSleep() {
 
             // Public chatter is kept for later; it does not light up the
             // screen. Full speed only while there is a packet to handle.
+            rescueTick();
             if (mtWork()) {
                 setCpuFrequencyMhz(CPU_MHZ_NORMAL);
                 mtPoll();

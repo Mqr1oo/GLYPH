@@ -62,7 +62,7 @@ Notifications are created on your phone from what your GLYPH reports. No push se
 Questions or requests: [open an issue](https://github.com/Mqr1oo/GLYPH/issues) or write to
 glyph.system@gmail.com.
 
-Anyone nearby can read the medical card on e-paper during opt-in standby or after a controlled low-battery shutdown with saved details. The image may persist without power. Include last GPS can add the last reliable coordinates, UTC time, accuracy and available altitude to the standby card. This fix is held in RAM for display. Low-battery location display is controlled separately.
+Anyone nearby can read the medical card on e-paper during opt-in standby or after a controlled low-battery shutdown with saved details. The image may persist without power. Include last GPS can add the last reliable coordinates, UTC time, accuracy and available altitude to the standby card. This fix is held in RAM for display. Low-battery location display is controlled separately. Last Seen is opt-in and holds up to 12 positions in RAM until stopped or rebooted. Anyone holding GLYPH can view these fixes or edit the passport. Find Me is a separate opt-in public radio broadcast of battery and available coordinates with UTC. Other radios can retain or forward these broadcasts. The passport and history are not sent by Find Me.
 
 The optional radio pin shares your position at acknowledgement with the paired phone until disconnect. The board keeps it in RAM for up to 24 hours. Help drafts include location when available. Sending to a public channel shares that information publicly.
 

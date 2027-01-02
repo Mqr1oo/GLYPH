@@ -7,10 +7,10 @@
     "app_sha256  checked by the device before it switches to a downloaded image",
     "built       publication date, YYYY-MM-DD"
   ],
-  "version": "02.01.27.9",
+  "version": "02.01.27.10",
   "size": 4194304,
-  "app_size": 1880368,
-  "app_sha256": "da41243cfab83fd80bd6d0414c5eea80c245bd9c9a3e51cf7fee9c236cfd72a0",
+  "app_size": 1888816,
+  "app_sha256": "dc14b0e23eff9c5b0f2a0f2d53d4c91252570a43e226c52df5be225b7ba1ee1e",
   "built": "2027-01-02",
-  "notes": "Optional standby Medical ID with last GPS, contact, altitude and UTC. Menu categories and Wi-Fi update improvements."
+  "notes": "Standalone Rescue menu: timed public Find Me, Rescue Mode, Last Seen and Medical Passport with on-device editing."
 }

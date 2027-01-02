@@ -435,6 +435,13 @@ const server = http
       await p.evaluate(()=>{rx("SYS_FIELD:1|1|1|-1|1|3.5|1|0|1|1");devRoute=null;});
       await p.waitForTimeout(600);
       assert(await p.evaluate(()=>isConnected && fieldState.back === 1 && lines.includes("CMD_PWR:1")));
+      await p.click("#card-kit .settings-row");
+      await p.click("#rescue-guide");
+      assert.strictEqual(await p.locator("#info-code details").count(),4);
+      await p.locator("#info-code summary").first().click();
+      assert(await p.isVisible("#info-code details[open] p"));
+      await snap("rescue");
+      await p.keyboard.press("Escape");
       await p.fill("#settings-search", "medical");
       assert(await p.isVisible("#card-medical"));
       await p.fill("#settings-search", "");

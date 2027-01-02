@@ -1090,6 +1090,11 @@ button:disabled{opacity:.48;cursor:default}
 .group-head .info-dot,.tile-label .info-dot{margin:-10px -8px -10px auto}
 #tab-files .page-head,#tab-control .page-head{display:flex;align-items:center;justify-content:space-between}
 #safe-off .field-line{margin-top:0}
+#rescue-guide{margin-bottom:8px}
+#info-code:has(details){max-width:none}
+#info-code details{border-top:1px solid #354974}
+#info-code summary{cursor:pointer;min-height:46px;padding:13px 0;font-weight:650;color:#bbcfff}
+#info-code details p{line-height:1.55;margin:0 0 16px}
 #info-code{max-width:260px;margin:auto}
 #info-detail{white-space:pre-line}
 #rescue .field-line{margin:0}

@@ -33,7 +33,8 @@ enum SystemState {
     PAGE_SAFETY,         // the safety timer (glyph_safety.ino)
     PAGE_PEOPLE,         // people on Meshtastic (glyph_people.ino)
     PAGE_COMPASS,
-    PAGE_TRIP
+    PAGE_TRIP,
+    PAGE_RESCUE
 };
 
 // Every mode but STEALTH relays every mesh packet it hears (glyph_mesh.ino):
